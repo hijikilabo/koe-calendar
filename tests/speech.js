@@ -86,3 +86,10 @@ test('「翌日」「翌朝」で終わりを次の日にする',()=>{
     const r=P.parse(t,{now});assert.equal(r.end,end,t);assert.equal(r.title,'夜勤',t);
   }
 });
+test('Googleのメインのカレンダーの名前がメールアドレスでも「自分用」で選べる',()=>{
+  const g=[{id:'me',name:'someone@example.com',primary:true,own:true},{id:'fam',name:'ファミリー'}];
+  const r=P.parse('自分用、14時から15時、会議',{now,calendars:g});assert.equal(r.calId,'me');assert.equal(r.calSaid,true);assert.equal(r.title,'会議');
+  // 「自分用」という名前のカレンダーがあれば、そちらを選ぶ
+  const both=[{id:'x',name:'someone@example.com',primary:true,own:true},{id:'me',name:'自分用'}];
+  assert.equal(P.parse('自分用 14時 会議',{now,calendars:both}).calId,'me');
+});

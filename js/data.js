@@ -144,7 +144,7 @@ async function api(path, method = 'GET', body, retried) {
 async function fetchCalendars() {
   const data = await api('/users/me/calendarList?minAccessRole=reader');
   state.calendars = (data.items || []).map((c) => ({
-    id: c.id, name: c.summaryOverride || c.summary, color: c.backgroundColor || '#2f5d8a', text: c.foregroundColor || '#fff', primary: !!c.primary,
+    id: c.id, name: c.summaryOverride || c.summary, color: c.backgroundColor || '#2f5d8a', text: c.foregroundColor || '#fff', primary: !!c.primary, own: !!c.primary, // Googleのメインのカレンダーは本人のもの（名前がメールアドレスでも「自分用」で選べるように）
     writable: c.accessRole === 'owner' || c.accessRole === 'writer', defaultReminders: c.defaultReminders || [],
   })).sort((a, b) => b.primary - a.primary);
   applyCalColors(state.calendars);

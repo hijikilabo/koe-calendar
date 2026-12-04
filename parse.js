@@ -101,8 +101,11 @@
   // ---- カレンダー ----
   function calendarAliases(cals) {
     const list = [];
+    // 名前に「自分」が入ったカレンダーがなければ、本人のカレンダー（Googleのメイン）を「自分用」で選べるようにする
+    const noSelf = !cals.some((c) => /自分/.test(c.name || ''));
     cals.forEach((c) => {
       const names = new Set([c.name]);
+      if (noSelf && c.own) { names.add('自分用'); names.add('自分'); }
       if (/ファミリー|家族/.test(c.name)) { names.add('ファミリー'); names.add('家族'); }
       if (/自分/.test(c.name)) { names.add('自分用'); names.add('自分'); }
       // 音声の聞き違い：「自分用」→「自分よう」「じぶんよう」「自分様」など。名前の「用」を同じ読みの表記でも受け付ける
