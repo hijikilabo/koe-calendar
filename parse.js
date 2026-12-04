@@ -414,6 +414,11 @@
       const dur = m[5] === '時間' ? Number(m[4]) * 60 + (m[6] ? 30 : 0) : Number(m[4]);
       return { start: s, end: s + Math.round(dur), endSaid: true };
     }
+    // 「23時から翌日1時まで」「22時から翌朝6時」：終わりを次の日にする
+    if ((m = take(st, new RegExp(`${T}\\s*(?:から|より|〜|-)?\\s*(?:翌日|次の日|明くる日|翌(?=朝))の?\\s*${T}\\s*(?:まで)?`)))) {
+      const s = toMin(m[1], m[2], m[3], true), e = toMin(m[4], m[5], m[6]);
+      return { start: s, end: e + 1440, endSaid: true };
+    }
     // 「から」を聞き落としても「14時15時」は14時から15時と読む（「14時15分」は1つの時刻のまま）
     if ((m = take(st, new RegExp(`${T}\\s*(?:から|より|〜|-)?\\s*${T}(?!\\s*間)\\s*(?:まで)?`)))) {
       const s = toMin(m[1], m[2], m[3], true);

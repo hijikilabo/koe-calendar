@@ -66,6 +66,8 @@ function openForm(v, opt) {
   const start = v.allDay || v.start == null ? 9 * 60 : v.start;
   const end = v.allDay || v.end == null ? 10 * 60 : v.end;
   const ch = (k) => (opt.changed && opt.changed.has(k) ? ' changed' : '');
+  // 「23時から1時」のように終わりが24時を越えるとき（読み取りで25:00など）は、終了日を翌日にして見せる
+  const endDays = v.endDays || (!v.allDay && v.end != null && v.end >= 1440 ? Math.floor(v.end / 1440) : 0);
   let kind = v.kind || 'event';
   // 声・文字で入れたときは、結果の要約を上に出し、細かい欄はたたむ（合っていればそのまま登録できる）
   const brief = !!opt.heard;
@@ -96,7 +98,7 @@ function openForm(v, opt) {
     </div></div>
     <div class="f ev-only${ch('time')}"><span class="fl">終日</span><label class="sw"><input id="c-allday" type="checkbox" ${v.allDay ? 'checked' : ''}>時刻を指定しない</label></div>
     <label class="f ev-only${ch('time')}"><span class="fl">開始時刻</span><input id="c-start" type="time" value="${minToHM(start)}" ${v.allDay ? 'disabled' : ''}></label>
-    <div class="f ev-only" id="c-endrow"><span class="fl">終了日</span><input id="c-enddate" type="date" value="${ymd(addDays(v.date || startOfDay(new Date()), v.allDay ? (v.spanDays || 1) - 1 : v.endDays || 0))}"></div>
+    <div class="f ev-only" id="c-endrow"><span class="fl">終了日</span><input id="c-enddate" type="date" value="${ymd(addDays(v.date || startOfDay(new Date()), v.allDay ? (v.spanDays || 1) - 1 : endDays))}"></div>
     ${!opt.lockDate ? '<button type="button" class="link ev-only" id="c-sameday">終了日を開始日と同じにする</button>' : ''}
     <label class="f ev-only${ch('time')}"><span class="fl">終了時刻</span><input id="c-end" type="time" value="${minToHM(end)}" ${v.allDay ? 'disabled' : ''}></label>
     <div class="schedule-summary ev-only" id="c-schedule-summary"></div>
@@ -580,6 +582,11 @@ function openConfirm(text, slot, raw) {
   }
   const cals = writableCals();
   if (!cals.length) { toast(noWriteMsg()); return; }
+  openConfirmDraft(text, slot, cals, draftNew(text, slot, cals));
+}
+
+// 文から登録の下書きを作る（確認画面と、話している間の読み取り表示で共通）。text は辞書を当てた後の文
+function draftNew(text, slot, cals = writableCals()) {
   const p = window.KoeParse.parse(text, pOpts({ calendars: cals }));
   if (!p.calSaid && cals.some((c) => c.id === cfg('defCal', ''))) p.calId = cfg('defCal', '');
   const lastCal = state.local ? 'localCal' : 'appleCal';
@@ -595,6 +602,10 @@ function openConfirm(text, slot, raw) {
     if (!p.dateSaid) p.date = slot.date;
     if (p.allDay && slot.start != null) { p.allDay = false; p.start = slot.start; p.end = slot.end != null ? slot.end : slot.start + 60; p.kind = 'event'; }
   }
+  return p;
+}
+function openConfirmDraft(text, slot, cals, p) {
+  const lastCal = state.local ? 'localCal' : 'appleCal';
   // リマインダーの許可がないときは、時間のない文を終日の予定にする
   const asEvent = state.apple && !state.appleTasks && p.kind === 'task';
   openForm({
@@ -605,7 +616,7 @@ function openConfirm(text, slot, raw) {
     spanDays: p.spanDays, endDays: p.endDays, recur: p.recur,
     listId: (p.calSaid && state.taskLists.find((l) => { const c = cals.find((x) => x.id === p.calId); return c && (c.name.includes(l.title) || l.title.includes(c.name)); }) || {}).id,
   }, {
-    heading: 'この内容で登録しますか？', heard: text, busyLabel: '登録中…', allowRecur: true, quick: true, fixedKind: !!state.apple && !state.appleTasks,
+    heading: 'この内容で登録しますか？', heard: text, okLabel: '登録する', busyLabel: '登録中…', allowRecur: true, quick: true, fixedKind: !!state.apple && !state.appleTasks,
     onFixed: (title, location) => { p.title = title; p.location = location; }, // 直した後を基準に、案内の重複を防ぐ
     onOk: async (v) => {
       const undo = v.kind === 'task' ? await insertTask(v) : await insertEvent(v);

@@ -515,3 +515,11 @@ body.is-dragging{overflow:hidden;touch-action:none}
 .c-details{padding-top:4px}
 .c-row.chg{background:var(--changed)}
 .c-l em{display:block;font-style:normal;font-size:10px;font-weight:700;color:var(--warn-fg)}
+/* 話している間の読み取り表示 */
+.v-preview{width:100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}
+.vp{display:inline-flex;align-items:baseline;gap:5px;max-width:100%;padding:4px 10px;border-radius:999px;background:var(--surface);border:1.5px solid var(--accent-ring);font-size:14px;font-weight:700;color:var(--fg);overflow-wrap:anywhere}
+.vp small{font-size:11px;font-weight:600;color:var(--muted)}
+.vp.dim{opacity:.55;font-weight:600}
+.vp.vp-ev{background:var(--ev-soft);color:var(--ev);border-color:transparent}
+.vp.vp-task{background:var(--task-soft);color:var(--task);border-color:transparent}
+.vp .c-dot{margin-right:0}

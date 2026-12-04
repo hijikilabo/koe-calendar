@@ -81,3 +81,8 @@ test('区切りや「から」が聞き取れなくても、カレンダー・�
   assert.equal(P.parse('自分用14時15分会議',{now,calendars:cals}).start,855);
   assert.equal(P.parse('1000円から2000円の買い物',{now,calendars:cals}).start,null);
 });
+test('「翌日」「翌朝」で終わりを次の日にする',()=>{
+  for(const [t,end] of [['明日23時から翌日1時まで夜勤',1500],['22時から翌朝6時 夜勤',1800],['23時から次の日の2時 夜勤',1560]]){
+    const r=P.parse(t,{now});assert.equal(r.end,end,t);assert.equal(r.title,'夜勤',t);
+  }
+});

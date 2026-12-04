@@ -1,6 +1,6 @@
 // Koe：アプリ全体で使う入れ物、設定、日付の道具
 'use strict';
-const APP_VERSION = '202612041800'; // index.html の ?v= と合わせる（iPhoneに古い版が残らないように）
+const APP_VERSION = '202612042100'; // index.html の ?v= と合わせる（iPhoneに古い版が残らないように）
 const SCOPES = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/tasks';
 const API = 'https://www.googleapis.com/calendar/v3';
 const WD = ['日', '月', '火', '水', '木', '金', '土'];
