@@ -698,7 +698,7 @@
     };
   }
 
-  const api = { parse, parseChange, parseCommand, normalize, applyDict, applyDictField, dictDiff, suggest, recurRule, parseRule, untilBefore, splitRule };
+  const api = { parse, parseChange, calendarAliases, parseCommand, normalize, applyDict, applyDictField, dictDiff, suggest, recurRule, parseRule, untilBefore, splitRule };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KoeParse = api;
 })(typeof window !== 'undefined' ? window : globalThis);

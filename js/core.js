@@ -1,6 +1,6 @@
 // Koe：アプリ全体で使う入れ物、設定、日付の道具
 'use strict';
-const APP_VERSION = '202612042100'; // index.html の ?v= と合わせる（iPhoneに古い版が残らないように）
+const APP_VERSION = '202612042330'; // index.html の ?v= と合わせる（iPhoneに古い版が残らないように）
 const SCOPES = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/tasks';
 const API = 'https://www.googleapis.com/calendar/v3';
 const WD = ['日', '月', '火', '水', '木', '金', '土'];
@@ -61,7 +61,7 @@ function md(d) { return `${d.getMonth() + 1}月${d.getDate()}日（${WD[d.getDay
 function parseYMD(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
 
 function range(view = state.view, a = state.anchor) {
-  if (view === 'today') { const t = startOfDay(new Date()); return [t, addDays(t, 2)]; } // 今日と明日
+  if (view === 'today') { const t = startOfDay(new Date()); return [t, addDays(t, 7)]; } // 今日・明日と、この先1週間
   if (view === 'day') return [a, addDays(a, 1)];
   const ws = cfg('weekStart', 0); // 0=日曜 1=月曜
   if (view === 'week') { const s = addDays(a, -((a.getDay() - ws + 7) % 7)); return [s, addDays(s, 7)]; }

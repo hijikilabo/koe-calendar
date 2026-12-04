@@ -53,6 +53,38 @@ function formScheduleRange(date, endDate, start, end, allDay) {
   return { valid: true, days, summary: `開始 ${label(a)}${allDay ? '' : ` ${start}`} → 終了 ${label(b)}${allDay ? '' : ` ${end}`}（${days === 1 ? '翌日・' : days > 1 ? `${days}日後・` : '同日・'}${duration}）` };
 }
 
+// 聞こえた文字のうち、どこがどの項目になったかを色で示す（読み取りの結果から、元の文の該当部分を探す）
+const MK_NUM = '[0-9０-９〇一二三四五六七八九十]';
+const MK_T = `(?:午前|午後|朝|昼|夕方|夜)?\\s*${MK_NUM}{1,2}\\s*(?:時|[:：])\\s*(?:半|${MK_NUM}{1,2}\\s*分?)?`;
+const MK_RULES = [
+  ['remind', new RegExp(`(?:${MK_NUM}+\\s*(?:分|時間|日)前[とに、,\\s]*)+(?:に)?通知(?:して)?|通知(?:は|を)?\\s*(?:${MK_NUM}+\\s*(?:分|時間|日)前[と、,\\s]*)+|前の日に通知`, 'g')],
+  ['when', new RegExp(`${MK_T}(?:\\s*(?:から|より|〜|～|-)?\\s*(?:翌日の?|次の日の?|翌(?=朝))?\\s*${MK_T})?(?:\\s*(?:から|まで))?|\\d{3,4}\\s*(?:から|〜)\\s*\\d{3,4}`, 'g')],
+  ['when', new RegExp(`(?:今日|明日|明後日|あさって|明々後日|今夜|今晩|今朝|明朝|明晩|再?来月|(?:再?来週|今週)の?(?:[日月火水木金土]曜日?)?|[日月火水木金土]曜日?|${MK_NUM}{1,2}月${MK_NUM}{1,2}日|\\d{1,2}\\/\\d{1,2}|毎(?:日|週|月|年)|平日)(?:の|に|から)?`, 'g')],
+];
+function heardHTML(text, v, cals) {
+  const marks = [];
+  const free = (a, b) => a < b && !marks.some(([x, y]) => a < y && b > x);
+  const addAt = (a, b, kind, color) => { if (free(a, b)) marks.push([a, b, kind, color]); };
+  const addStr = (s, kind, color) => { if (!s) return; const i = text.indexOf(s); if (i >= 0) addAt(i, i + s.length, kind, color); };
+  addStr(v.location, 'loc');
+  addStr(v.title, 'title');
+  const cal = cals.find((c) => c.id === v.calId);
+  if (cal && window.KoeParse.calendarAliases) {
+    for (const { alias } of window.KoeParse.calendarAliases([cal])) {
+      const i = text.indexOf(alias);
+      if (i >= 0 && free(i, i + alias.length)) { addAt(i, i + alias.length, 'cal', cal.color); break; }
+    }
+  }
+  for (const [kind, re] of MK_RULES) { re.lastIndex = 0; let m; while ((m = re.exec(text))) { if (!m[0]) { re.lastIndex++; continue; } addAt(m.index, m.index + m[0].length, kind); } }
+  marks.sort((a, b) => a[0] - b[0]);
+  let out = '', at = 0;
+  for (const [a, b, kind, color] of marks) {
+    out += esc(text.slice(at, a)) + `<span class="mk mk-${kind}"${color ? ` style="--c:${color}"` : ''}>${esc(text.slice(a, b))}</span>`;
+    at = b;
+  }
+  return out + esc(text.slice(at));
+}
+
 // v: {kind,calId,title,date,noDue,allDay,start,end,location,remind,spanDays}
 // opt: {heading, heard, okLabel, busyLabel, changed:Set, keepRemind, fixedKind, onOk(v)}
 function openForm(v, opt) {
@@ -74,7 +106,7 @@ function openForm(v, opt) {
 
   openSheet(`
     <h2>${opt.heading}</h2>
-    ${opt.heard ? `<p class="heard">「${esc(opt.heard)}」</p>` : ''}
+    ${opt.heard ? `<p class="heard">「${heardHTML(opt.heard, v, cals)}」</p>` : ''}
     <button type="button" class="fix-btn" id="c-fix">✎ ミス変換を選んで辞書に登録</button>
     <div class="fix" id="c-fix-panel" hidden></div>
     <div class="kind">
@@ -361,7 +393,8 @@ function openForm(v, opt) {
     // 変更のときは、変えた項目に印を付ける
     const keys = { 'c-date': ['date', 'time'], 'c-title': ['title'], 'c-cal': ['calId'], 'c-loc': ['location'], 'c-remind': ['remind'] };
     const changed = (go) => !!opt.changed && (keys[go] || []).some((k) => opt.changed.has(k));
-    card.innerHTML = rows.map(([go, label, value, bad, color]) => `<button type="button" class="c-row${bad ? ' bad' : ''}${changed(go) ? ' chg' : ''}" data-go="${go}"><span class="c-l">${label}${changed(go) ? '<em>変更</em>' : ''}</span><span class="c-v">${color ? `<i class="c-dot" style="--c:${color}"></i>` : ''}${esc(value)}</span></button>`).join('');
+    const mk = { 'c-date': 'when', 'c-title': 'title', 'c-cal': 'cal', 'c-loc': 'loc', 'c-remind': 'remind' };
+    card.innerHTML = rows.map(([go, label, value, bad, color]) => `<button type="button" class="c-row${bad ? ' bad' : ''}${changed(go) ? ' chg' : ''}${opt.heard && mk[go] ? ` mk-row mk-${mk[go]}` : ''}" data-go="${go}"${color ? ` style="--c:${color}"` : ''}><span class="c-l">${label}${changed(go) ? '<em>変更</em>' : ''}</span><span class="c-v">${color ? `<i class="c-dot" style="--c:${color}"></i>` : ''}${esc(value)}</span></button>`).join('');
     card.querySelectorAll('.c-row').forEach((b) => b.onclick = () => goField({ 'c-cal': 'c-calrow', 'c-list': 'c-listrow' }[b.dataset.go] || b.dataset.go));
   };
   sh.addEventListener('input', drawCard);

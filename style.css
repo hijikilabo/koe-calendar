@@ -523,3 +523,23 @@ body.is-dragging{overflow:hidden;touch-action:none}
 .vp.vp-ev{background:var(--ev-soft);color:var(--ev);border-color:transparent}
 .vp.vp-task{background:var(--task-soft);color:var(--task);border-color:transparent}
 .vp .c-dot{margin-right:0}
+/* 「今日」ボタン：今日を含む表示では薄くする */
+.today-btn.here{opacity:.55}
+/* 月表示（スマホ）：予定名を「…」で2文字にせず、入るだけ出す。時刻ありの丸は細い線にして幅を空ける */
+@media (max-width:899px){
+  .mc .m-title{text-overflow:clip;letter-spacing:-.03em}
+  .mc .m-ev{padding:0 1px}
+  .mc .m-ev.timed::before{width:2px;height:.9em;border-radius:1px;margin-right:2px;vertical-align:-1px}
+}
+/* 今日の画面：空き時間とこの先の予定 */
+.td-gaps{display:flex;flex-wrap:wrap;gap:6px}
+.td-gap{display:inline-flex;align-items:baseline;gap:6px;padding:6px 12px;border-radius:999px;border:1.5px dashed var(--accent-ring);background:var(--surface);font-size:14px;font-weight:700;color:var(--fg)}
+.td-gap small{font-size:11px;font-weight:600;color:var(--muted)}
+.td-hint{margin:6px 0 0;font-size:11px;color:var(--muted)}
+.td-day{display:block;width:100%;text-align:left;margin:8px 0 3px;font-size:13px;font-weight:700;color:var(--muted)}
+.td-day:first-of-type{margin-top:0}
+.td-day.sun{color:var(--sun)}.td-day.sat{color:var(--sat)}
+/* 聞こえた文字の色分け（要約カードの項目と同じ色） */
+.mk-when{--mk:#2f7fd8}.mk-title{--mk:#d0832a}.mk-loc{--mk:#2f9e6e}.mk-remind{--mk:#9b59b6}.mk-cal{--mk:var(--c,#888)}
+.heard .mk{color:var(--fg);font-weight:700;background:color-mix(in srgb,var(--mk) 18%,transparent);box-shadow:inset 0 -2px 0 var(--mk);border-radius:3px;padding:0 1px}
+.c-row.mk-row .c-l{border-left:3px solid var(--mk);padding-left:6px;margin-left:-6px;width:6.2em;white-space:nowrap}

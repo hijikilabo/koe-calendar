@@ -6,6 +6,9 @@ function render() {
   closeDayPop();
   hideTip();
   $('#title').innerHTML = titleHTML();
+  // 「今日」ボタン：今日の画面では出さない（見出しとタブにもあるため）。今日を含む表示では薄くする
+  { const [rs, re] = range(), now = new Date(); const b = $('#btn-today');
+    b.hidden = state.view === 'today'; b.classList.toggle('here', now >= rs && now < re); }
   $('#demo-banner').hidden = !state.demo;
   $('#btn-show').classList.toggle('on', state.calendars.some((c) => state.hidden.has(c.id)) || state.taskLists.some((l) => state.hiddenLists.has(l.id)));
   renderConn();
@@ -227,7 +230,59 @@ function renderToday() {
     return it;
   })];
   section(`明日（${md(tomorrow)}）`, tmr, '予定はありません');
+  // 今日の空き時間（8〜21時の1時間以上）。押すとその時間で声の登録を始める
+  const gaps = freeGaps(todays, today, now);
+  if (gaps.length) {
+    const sec = el('section', 'td-sec td-free');
+    sec.appendChild(Object.assign(el('h3'), { textContent: '今日の空き時間' }));
+    const row = el('div', 'td-gaps');
+    gaps.slice(0, 4).forEach(([a, b]) => {
+      const g = el('button', 'td-gap');
+      const len = b - a;
+      g.innerHTML = `${minToHM(a)}〜${minToHM(b)}<small>${len >= 60 ? `${Math.floor(len / 60)}時間` : ''}${len % 60 ? `${len % 60}分` : ''}</small>`;
+      g.setAttribute('aria-label', `${minToHM(a)}から${minToHM(b)}が空いています。押すとこの時間で登録`);
+      g.onclick = () => startSlot({ date: today, start: a }, null);
+      row.appendChild(g);
+    });
+    sec.appendChild(row);
+    sec.appendChild(Object.assign(el('p', 'td-hint'), { textContent: '押すと、その時間で声の登録を始めます' }));
+    root.appendChild(sec);
+  }
+  // この先の予定（明後日から1週間以内）。予定がある日だけ出す
+  const ahead = el('section', 'td-sec td-ahead');
+  for (let i = 2; i < 7; i++) {
+    const d = addDays(today, i);
+    const items = [...list(d).map((e) => evRow(e, d)), ...state.tasks.filter((t) => t.due && sameDay(t.due, d)).map((t) => {
+      const it = el('button', 'wl-ev wl-task');
+      it.innerHTML = `<span class="wl-time">タスク</span><span class="wl-title">☐ ${esc(t.title)}</span>`;
+      it.onclick = () => openTask(t);
+      return it;
+    })];
+    if (!items.length) continue;
+    const h = el('button', 'td-day' + (d.getDay() === 0 || state.holidays.has(ymd(d)) ? ' sun' : d.getDay() === 6 ? ' sat' : ''));
+    h.textContent = `${md(d)}${state.holidays.has(ymd(d)) ? ` ${state.holidays.get(ymd(d))}` : ''}`;
+    h.onclick = () => { state.anchor = d; setView('day'); };
+    ahead.appendChild(h);
+    items.forEach((n) => ahead.appendChild(n));
+  }
+  if (ahead.children.length) { ahead.prepend(Object.assign(el('h3'), { textContent: 'この先の予定' })); root.appendChild(ahead); }
   return root;
+}
+
+// 空き時間：from〜to時（分）のうち、予定のない1時間以上のまとまり。今より前は除く（30分単位に切り上げ）
+function freeGaps(events, day, now, from = 8 * 60, to = 21 * 60, min = 60) {
+  let cur = from;
+  if (sameDay(day, now)) cur = Math.max(cur, Math.ceil((now.getHours() * 60 + now.getMinutes()) / 30) * 30);
+  const busy = events.filter((e) => !e.allDay && !e.transparent)
+    .map((e) => [Math.max((e.start - day) / 60000, 0), Math.min((e.end - day) / 60000, 1440)])
+    .sort((a, b) => a[0] - b[0]);
+  const out = [];
+  for (const [a, b] of busy) {
+    if (a - cur >= min && cur < to) out.push([cur, Math.min(a, to)]);
+    cur = Math.max(cur, b);
+  }
+  if (to - cur >= min) out.push([cur, to]);
+  return out.filter(([a, b]) => b - a >= min);
 }
 
 function renderWeekList() {
