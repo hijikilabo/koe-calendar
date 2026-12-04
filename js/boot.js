@@ -119,16 +119,21 @@ function syncInText() {
   $('#btn-mic').setAttribute('aria-label', has ? '確認画面へ進む' : '声で登録');
 }
 function setInText(v) { $('#intext').value = v; syncInText(); }
-function setView(v) { state.view = v; store.set('view', v); state.scrollTop = null; load(); }
+function setView(v) { state.view = v; store.set('view', v); state.scrollTop = null; load({ nav: true }); }
 function shift(dir) {
   if (state.view === 'today') { state.anchor = addDays(startOfDay(new Date()), dir); setView('day'); return; }
-  const a = state.anchor;
-  if (state.view === 'day') state.anchor = addDays(a, dir);
-  else if (state.view === 'week') state.anchor = addDays(a, 7 * dir);
-  else state.anchor = new Date(a.getFullYear(), a.getMonth() + dir, 1);
-  load();
+  state.anchor = neighborAnchor(dir);
+  load({ nav: true });
+  slideView(dir);
 }
-function goToday() { state.anchor = startOfDay(new Date()); state.scrollTop = null; load(); }
+function goToday() { state.anchor = startOfDay(new Date()); state.scrollTop = null; load({ nav: true }); }
+// 前後へ移ったとき、進んだ向きから短くすべり込ませる
+function slideView(dir) {
+  const v = $('#view');
+  v.classList.remove('slide-next', 'slide-prev');
+  void v.offsetWidth; // 続けてスワイプしても、もう一度動かす
+  v.classList.add(dir > 0 ? 'slide-next' : 'slide-prev');
+}
 
 let toastTimer;
 function toast(msg) {
@@ -211,8 +216,10 @@ function bind() {
   v.addEventListener('touchstart', (e) => { const p = e.touches[0]; sx = p.clientX; sy = p.clientY; st = Date.now(); }, { passive: true });
   v.addEventListener('touchend', (e) => {
     const p = e.changedTouches[0]; const dx = p.clientX - sx, dy = p.clientY - sy;
-    if (Date.now() - st < 600 && Math.abs(dx) > 60 && Math.abs(dy) < 50) shift(dx < 0 ? 1 : -1);
+    // 短く払うだけで切り替える（横の動きが縦の動きよりはっきり大きいとき）
+    if (Date.now() - st < 700 && Math.abs(dx) > 40 && Math.abs(dy) < Math.abs(dx) * 0.6) shift(dx < 0 ? 1 : -1);
   }, { passive: true });
+  v.addEventListener('animationend', (e) => { if (e.target === v) v.classList.remove('slide-next', 'slide-prev'); });
 }
 
 // ---------- 開きっぱなしから戻ってきたとき ----------

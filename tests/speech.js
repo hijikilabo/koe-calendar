@@ -93,3 +93,11 @@ test('Googleのメインのカレンダーの名前がメールアドレスで�
   const both=[{id:'x',name:'someone@example.com',primary:true,own:true},{id:'me',name:'自分用'}];
   assert.equal(P.parse('自分用 14時 会議',{now,calendars:both}).calId,'me');
 });
+test('音声で「、」がなくても、文の途中・最後の「自分用」を拾い、別の言葉は拾わない',()=>{
+  const g=[{id:'me',name:'someone@example.com',primary:true,own:true},{id:'fam',name:'ファミリー'}];
+  for(const t of ['明日14時から15時会議自分用','明日14時から15時自分用で会議','明日自分用14時会議','明日14時会議自分用に入れて','会議を自分用に明日14時']){
+    const r=P.parse(t,{now,calendars:g});assert.equal(r.calId,'me',t);assert.equal(r.calSaid,true,t);assert.equal(r.title,'会議',t);
+  }
+  assert.equal(P.parse('明日14時会議ファミリー',{now,calendars:g}).calId,'fam');
+  const m=P.parse('明日14時ファミリーマートで買い物',{now,calendars:g});assert.equal(m.calSaid,false);assert.equal(m.location,'ファミリーマート');
+});

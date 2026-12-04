@@ -543,3 +543,10 @@ body.is-dragging{overflow:hidden;touch-action:none}
 .mk-when{--mk:#2f7fd8}.mk-title{--mk:#d0832a}.mk-loc{--mk:#2f9e6e}.mk-remind{--mk:#9b59b6}.mk-cal{--mk:var(--c,#888)}
 .heard .mk{color:var(--fg);font-weight:700;background:color-mix(in srgb,var(--mk) 18%,transparent);box-shadow:inset 0 -2px 0 var(--mk);border-radius:3px;padding:0 1px}
 .c-row.mk-row .c-l{border-left:3px solid var(--mk);padding-left:6px;margin-left:-6px;width:6.2em;white-space:nowrap}
+/* 前後の月・週・日へ移ったときのすべり込み（短く） */
+@media (prefers-reduced-motion:no-preference){
+  .view.slide-next{animation:slide-next .16s ease-out}
+  .view.slide-prev{animation:slide-prev .16s ease-out}
+}
+@keyframes slide-next{from{transform:translateX(36px);opacity:.35}to{transform:none;opacity:1}}
+@keyframes slide-prev{from{transform:translateX(-36px);opacity:.35}to{transform:none;opacity:1}}

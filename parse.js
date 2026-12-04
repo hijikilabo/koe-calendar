@@ -130,6 +130,13 @@
       // 途中に単独で：「… 仕事 …」「… 仕事のカレンダーに …」
       if (take(st, new RegExp(`(?<=^|${DELIM})${a}(?:の予定|のカレンダー|カレンダー)(?:に|で)?(?=${DELIM}|$)|(?<=${DELIM})${a}(?=${DELIM}|$)`))) return cal;
     }
+    // 音声では「、」が入らないので、文の途中・最後の「…会議自分用」「自分用に入れて」も拾う。
+    // 取り違えを防ぐため3文字以上の名前だけ。「ファミリーマート」のように、カタカナが続く別の言葉は除く
+    for (const { alias, cal } of calendarAliases(cals)) {
+      if ([...alias].length < 3) continue;
+      const a = esc(alias);
+      if (take(st, new RegExp(`${a}(?:の予定|のカレンダー|カレンダー)?(?:に入れて(?:おいて|ください)?|に登録(?:して(?:ください)?)?|に|で|へ)?(?![ァ-ヶーｦ-ﾟ])`))) return cal;
+    }
     return null;
   }
 
