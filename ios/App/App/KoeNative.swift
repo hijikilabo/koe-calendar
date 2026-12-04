@@ -317,9 +317,13 @@ public class KoeSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
             self?.audioQueue.async {
                 guard let self, self.running, self.sessionID == id else { return }
                 if let result {
+                    // 間を置いて一区切りついた結果には metadata が付く。iOSは次の結果を新しい文として返すため、JS側で前の文字を残す
+                    var segmentEnd = false
+                    if #available(iOS 14.5, *) { segmentEnd = result.speechRecognitionMetadata != nil }
                     self.notifyListeners("result", data: [
                         "text": result.bestTranscription.formattedString,
                         "isFinal": result.isFinal,
+                        "segmentEnd": segmentEnd,
                         "session": self.clientSession,
                     ])
                     if result.isFinal { self.end(error: nil); return }

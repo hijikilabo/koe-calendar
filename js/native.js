@@ -10,11 +10,18 @@ if (NATIVE) {
   window.SpeechRecognition = class {
     start() {
       this.ended = false;
+      this.kept = ''; this.last = '';
       this.session = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       this.subs = [
-        KoeSpeech.addListener('result', ({ text, isFinal, session }) => {
+        KoeSpeech.addListener('result', ({ text, isFinal, segmentEnd, session }) => {
           if (session && session !== this.session) return;
-          if (!this.ended && this.onresult) this.onresult({ results: [Object.assign([{ transcript: text }], { isFinal })] });
+          if (this.ended || !this.onresult) return;
+          // iOSは話の途中で間を置くと、それまでの文字を捨てて新しい文から返し直すことがある。
+          // 前の文字の書き出しを含まない短い文が届いたら、前の文字を残してつなげる
+          text = String(text || '');
+          if (startsOver(this.last, text, this.segmentEnd)) this.kept += this.last;
+          this.last = text; this.segmentEnd = !!segmentEnd;
+          this.onresult({ results: [Object.assign([{ transcript: this.kept + text }], { isFinal })] });
         }),
         KoeSpeech.addListener('activity', (data) => { if (data.session && data.session !== this.session) return; if (!this.ended && this.onactivity) this.onactivity(data); }),
         KoeSpeech.addListener('end', ({ error, session } = {}) => {
@@ -39,6 +46,15 @@ if (NATIVE) {
   };
 }
 
+// 前の途中結果を直した文ではなく、新しく聞き始めた文かどうか
+// segmentEnd：前の結果にiOSの「一区切り」の印があった（主な判断材料）
+// 印がない場合も、書き出しが違い、前の文字を含まない短い文なら新しい文とみなす
+function startsOver(prev, next, segmentEnd) {
+  if (!prev || !next || next.startsWith(prev)) return false;
+  if (segmentEnd) return !next.startsWith(prev.slice(0, 2));
+  return [...prev].length >= 2 && next.length <= prev.length && prev[0] !== next[0] && !next.includes(prev.slice(0, 2));
+}
+
 // 辞書の言葉とよく使う予定名を、聞き取りのヒントとして渡す
 function speechHints() {
   try {
@@ -46,8 +62,10 @@ function speechHints() {
     const dict = clean(getDict().map((d) => d.to || d.value || '').filter(Boolean));
     const ranked = (kind) => clean(Object.entries(getCorpus(kind, true)).sort((a, b) => b[1] - a[1]).map(([t]) => t));
     const titles = ranked('titles'), places = ranked('locs');
+    // カレンダー名（「自分用」など）は文頭で言うことが多いので、必ず先頭に入れる
+    const cals = clean(((typeof state !== 'undefined' && state.calendars) || []).map((c) => c.summaryOverride || c.summary || c.name || '').filter(Boolean)).slice(0, 10);
     // 辞書が多い場合も予定名と施設名の枠を確保し、余りを順に補充する。
-    return clean([...dict.slice(0, 40), ...titles.slice(0, 30), ...places.slice(0, 30), ...dict, ...titles, ...places]).slice(0, 100);
+    return clean([...cals, ...dict.slice(0, 40), ...titles.slice(0, 30), ...places.slice(0, 30), ...dict, ...titles, ...places]).slice(0, 100);
   } catch (err) { console.warn(err); return []; }
 }
 
