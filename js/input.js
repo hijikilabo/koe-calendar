@@ -111,7 +111,7 @@ function useTextForSlot(slot) {
 }
 function clearSlot() {
   pendingSlot = null;
-  $('#intext').placeholder = '打って登録…（例：明日14時 打ち合わせ）';
+  $('#intext').placeholder = '打って登録（例：明日14時 会議）';
 }
 
 // 長押しを検出。指が動いたら（スクロール）取り消す

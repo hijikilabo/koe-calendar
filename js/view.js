@@ -28,7 +28,8 @@ function render() {
     const [s] = range(); const today = startOfDay(new Date());
     const showsToday = Array.from({ length: n }, (_, i) => addDays(s, i)).some((d) => sameDay(d, today));
     const sh = cfg('startHour', 'now');
-    scroll.scrollTop = (sh !== 'now' ? Number(sh) : showsToday ? Math.max(new Date().getHours() - 2, 0) : 8) * HOUR;
+    // 時刻の文字は線の上下にまたがるので、少し上から見せて一番上の時刻が切れないようにする
+    scroll.scrollTop = Math.max((sh !== 'now' ? Number(sh) : showsToday ? Math.max(new Date().getHours() - 2, 0) : 8) * HOUR - 10, 0);
   }
   scroll.dataset.init = '1';
 }
