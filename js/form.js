@@ -67,7 +67,8 @@ function openForm(v, opt) {
   const end = v.allDay || v.end == null ? 10 * 60 : v.end;
   const ch = (k) => (opt.changed && opt.changed.has(k) ? ' changed' : '');
   let kind = v.kind || 'event';
-
+  // 声・文字で入れたときは、結果の要約を上に出し、細かい欄はたたむ（合っていればそのまま登録できる）
+  const brief = !!opt.heard;
 
   openSheet(`
     <h2>${opt.heading}</h2>
@@ -80,7 +81,11 @@ function openForm(v, opt) {
         : `<div class="kind-seg"><button type="button" data-k="event">予定</button><button type="button" data-k="task">タスク</button></div>`}
       <span class="kind-note" id="c-kind-note"></span>
     </div>
-    <div class="f ev-only${ch('calId')}"><span class="fl">カレンダー</span><div class="cal-chips">${cals.map((c) =>
+    <div class="c-card" id="c-card" aria-live="polite"></div>
+    <div class="conflict ev-only" id="c-conflict" hidden></div>
+    <button type="button" class="c-more" id="c-more" aria-expanded="${!brief}" aria-controls="c-details">${brief ? '詳しく編集 ▾' : '詳しい項目をたたむ ▴'}</button>
+    <div class="c-details" id="c-details" ${brief ? 'hidden' : ''}>
+    <div class="f ev-only${ch('calId')}" id="c-calrow"><span class="fl">カレンダー</span><div class="cal-chips">${cals.map((c) =>
       `<button type="button" class="cc${c.id === v.calId ? ' on' : ''}" data-id="${esc(c.id)}" style="--c:${c.color};--ct:${c.text || '#fff'}">${esc(c.name)}</button>`).join('')}</div></div>
     <label class="f${ch('title')}"><span class="fl">内容</span><input id="c-title" value="${esc(v.title || '')}" placeholder="例：打ち合わせ"></label>
     <div class="sugg" id="s-title" hidden></div>
@@ -95,7 +100,6 @@ function openForm(v, opt) {
     ${!opt.lockDate ? '<button type="button" class="link ev-only" id="c-sameday">終了日を開始日と同じにする</button>' : ''}
     <label class="f ev-only${ch('time')}"><span class="fl">終了時刻</span><input id="c-end" type="time" value="${minToHM(end)}" ${v.allDay ? 'disabled' : ''}></label>
     <div class="schedule-summary ev-only" id="c-schedule-summary"></div>
-    <div class="conflict ev-only" id="c-conflict" hidden></div>
     ${opt.recurLocked ? '<p class="note ev-only" style="margin:4px 0 0">この繰り返しは複雑な指定なので、規則の変更はGoogleカレンダーで行ってください。</p>' : ''}
     ${opt.lockDate ? '<p class="note ev-only" style="margin:4px 0 0">この範囲では開始日を変えられません。時間・内容・場所・通知・繰り返しの規則は変えられます。</p>' : ''}
     ${opt.allowRecur ? `<label class="f ev-only"><span class="fl">繰り返し</span><select id="c-recur">${RECURS.filter((r) => !opt.recurRequired || r.v).map((r) => `<option value="${r.v}" ${r.v === ((v.recur && v.recur.freq) || '') ? 'selected' : ''}>${r.label}</option>`).join('')}</select></label>
@@ -106,7 +110,7 @@ function openForm(v, opt) {
       <div class="f"><span class="fl">終わり</span><div class="trow"><select id="c-rend"><option value="">ずっと</option><option value="count">回数で</option><option value="until">日付まで</option></select><input id="c-rcount" type="number" inputmode="numeric" min="1" max="999" placeholder="回" hidden><input id="c-runtil" type="date" hidden></div></div>
       <p class="note" id="c-rsum" style="margin:6px 0 0"></p>
     </div>` : ''}
-    ${!opt.fixedKind && state.taskLists.length > 1 ? `<div class="f task-only"><span class="fl">リスト</span><div class="cal-chips">${state.taskLists.map((l) => `<button type="button" class="cc lc${l.id === defaultList(v.listId) ? ' on' : ''}" data-id="${esc(l.id)}" style="--c:var(--task);--ct:var(--on-task)">${esc(l.title)}</button>`).join('')}</div></div>` : ''}
+    ${!opt.fixedKind && state.taskLists.length > 1 ? `<div class="f task-only" id="c-listrow"><span class="fl">リスト</span><div class="cal-chips">${state.taskLists.map((l) => `<button type="button" class="cc lc${l.id === defaultList(v.listId) ? ' on' : ''}" data-id="${esc(l.id)}" style="--c:var(--task);--ct:var(--on-task)">${esc(l.title)}</button>`).join('')}</div></div>` : ''}
     <label class="f ev-only${ch('location')}"><span class="fl">場所</span><input id="c-loc" value="${esc(v.location || '')}" placeholder="なし"></label>
     <label class="f ev-only"><span class="fl">詳細・メモ</span><textarea id="c-description" class="memo-input" rows="4" placeholder="持ち物、連絡事項、URLなど">${esc(v.description || '')}</textarea></label>
     <div class="sugg ev-only" id="s-loc" hidden></div>
@@ -117,6 +121,7 @@ function openForm(v, opt) {
       <div id="c-notification-rows"></div>
       <button type="button" class="link" id="c-notification-add">＋ 通知を追加</button>
       <p class="note">開始時刻の何分・何時間・何日前かを指定できます（最大${notificationLimit}件・4週間前まで）。0分は開始時刻です。</p>
+    </div>
     </div>
     <button class="ok" id="c-ok">${opt.okLabel || 'OK'}</button>
     <button class="act" id="c-cancel">やめる</button>`);
@@ -302,14 +307,73 @@ function openForm(v, opt) {
     $('#c-enddate').value = $('#c-date').value;
     updateScheduleSummary(); checkConflict();
   };
+  // 要約カード：下の欄の今の値から作り直す。項目を押すと、その欄を開いて移る
+  const details = $('#c-details'), more = $('#c-more');
+  const openDetails = (open = true) => {
+    details.hidden = !open;
+    more.setAttribute('aria-expanded', String(open));
+    more.textContent = open ? '詳しい項目をたたむ ▴' : '詳しく編集 ▾';
+  };
+  more.onclick = () => openDetails(details.hidden);
+  const goField = (id) => {
+    openDetails(true);
+    const f = $('#' + id);
+    if (!f) return;
+    (f.closest('.f') || f).scrollIntoView({ block: 'center' });
+    if (!f.disabled && f.focus) f.focus({ preventScroll: true });
+  };
+  const drawCard = () => {
+    const card = $('#c-card'); if (!card) return;
+    const day = (d) => `${d.getMonth() + 1}/${d.getDate()}（${WD[d.getDay()]}）`;
+    const rows = [];
+    const d = parseYMD($('#c-date').value);
+    if (kind === 'task') {
+      rows.push(['c-date', '期限', $('#c-nodue').checked ? '期限なし' : isNaN(d) ? '' : day(d), !$('#c-nodue').checked && isNaN(d)]);
+    } else {
+      const r = formScheduleRange($('#c-date').value, $('#c-enddate').value, $('#c-start').value, $('#c-end').value, $('#c-allday').checked);
+      const e = parseYMD($('#c-enddate').value);
+      let when = r.summary;
+      if (r.valid) {
+        when = $('#c-allday').checked
+          ? `${day(d)}${r.days ? `〜${day(e)}` : ''} 終日`
+          : r.days ? `${day(d)} ${$('#c-start').value} 〜 ${day(e)} ${$('#c-end').value}` : `${day(d)} ${$('#c-start').value}〜${$('#c-end').value}`;
+      }
+      rows.push(['c-date', '日時', when, !r.valid]);
+    }
+    const title = $('#c-title').value.trim();
+    rows.push(['c-title', '内容', title || '（未入力）', !title]);
+    if (kind === 'event') {
+      const cal = cals.find((c) => c.id === calId);
+      if (cal) rows.push(['c-cal', 'カレンダー', cal.name, false, cal.color]);
+      const loc = $('#c-loc').value.trim();
+      if (loc) rows.push(['c-loc', '場所', loc]);
+      const rm = $('#c-remind');
+      if (rm.value === 'custom') rows.push(['c-remind', '通知', readNotificationRows().map((x) => minLabel(x.minutes)).join('・') || '未設定']);
+      else if (rm.value) rows.push(['c-remind', '通知', rm.options[rm.selectedIndex].text]);
+      const rr = readRecur();
+      if (rr) rows.push(['c-recur', '繰り返し', recurText(rr, d)]);
+    } else if (state.taskLists.length > 1 && !opt.fixedKind) {
+      const l = state.taskLists.find((x) => x.id === listId);
+      if (l) rows.push(['c-list', 'リスト', l.title]);
+    }
+    // 変更のときは、変えた項目に印を付ける
+    const keys = { 'c-date': ['date', 'time'], 'c-title': ['title'], 'c-cal': ['calId'], 'c-loc': ['location'], 'c-remind': ['remind'] };
+    const changed = (go) => !!opt.changed && (keys[go] || []).some((k) => opt.changed.has(k));
+    card.innerHTML = rows.map(([go, label, value, bad, color]) => `<button type="button" class="c-row${bad ? ' bad' : ''}${changed(go) ? ' chg' : ''}" data-go="${go}"><span class="c-l">${label}${changed(go) ? '<em>変更</em>' : ''}</span><span class="c-v">${color ? `<i class="c-dot" style="--c:${color}"></i>` : ''}${esc(value)}</span></button>`).join('');
+    card.querySelectorAll('.c-row').forEach((b) => b.onclick = () => goField({ 'c-cal': 'c-calrow', 'c-list': 'c-listrow' }[b.dataset.go] || b.dataset.go));
+  };
+  sh.addEventListener('input', drawCard);
+  sh.addEventListener('change', drawCard);
+  sh.addEventListener('click', (e) => { if (e.target.closest('.cc, .kind-seg button, .rdays button, [data-remove], #c-notification-add, #c-sameday')) setTimeout(drawCard); });
+  drawCard();
   $('#c-cancel').onclick = closeSheet;
   $('#c-ok').onclick = async () => {
-    if (!$('#c-title').value.trim()) { toast('内容を入力してください'); $('#c-title').focus(); return; } // 空のままでは登録しない
+    if (!$('#c-title').value.trim()) { toast('内容を入力してください'); goField('c-title'); return; } // 空のままでは登録しない
     let notificationOverrides;
     if (kind === 'event' && $('#c-remind').value === 'custom') {
-      if ([...sh.querySelectorAll('.notification-row input')].some((input) => !input.value.trim())) { toast('通知の時間を入力してください'); return; }
+      if ([...sh.querySelectorAll('.notification-row input')].some((input) => !input.value.trim())) { toast('通知の時間を入力してください'); goField('c-remind'); return; }
       try { notificationOverrides = validateNotifications(readNotificationRows(), notificationLimit); }
-      catch (err) { toast(err.message); return; }
+      catch (err) { toast(err.message); goField('c-remind'); return; }
     }
     const out = {
       kind,
@@ -329,17 +393,17 @@ function openForm(v, opt) {
       listId,
       recur: null,
     };
-    if (!out.noDue && isNaN(out.date)) { toast('日付を入れてください'); return; }
+    if (!out.noDue && isNaN(out.date)) { toast('日付を入れてください'); goField('c-date'); return; }
     if (kind === 'event' && !isNaN(out.date)) {
       const range = formScheduleRange($('#c-date').value, $('#c-enddate').value, $('#c-start').value, $('#c-end').value, out.allDay);
-      if (!range.valid) { toast(range.summary); return; }
+      if (!range.valid) { toast(range.summary); goField('c-date'); return; }
       const diff = range.days;
       out.spanDays = out.allDay ? diff + 1 : 1;
       out.endDays = out.allDay ? 0 : diff;
       out.recur = readRecur();
       if (out.recur) {
-        if ($('#c-rend').value === 'until' && (!out.recur.until || out.recur.until < out.date)) { toast('繰り返しの終わりの日を確かめてください'); return; }
-        if ($('#c-rend').value === 'count' && !out.recur.count) { toast('繰り返す回数を入れてください'); return; }
+        if ($('#c-rend').value === 'until' && (!out.recur.until || out.recur.until < out.date)) { toast('繰り返しの終わりの日を確かめてください'); goField('c-runtil'); return; }
+        if ($('#c-rend').value === 'count' && !out.recur.count) { toast('繰り返す回数を入れてください'); goField('c-rcount'); return; }
         // 選んだ曜日に当たる最初の日から始める（Googleで余分な1回が増えないように）
         if (out.recur.freq === 'WEEKLY') { while (!out.recur.days.includes(out.date.getDay())) out.date = addDays(out.date, 1); }
         if (out.recur.freq === 'WEEKDAYS') { while (out.date.getDay() === 0 || out.date.getDay() === 6) out.date = addDays(out.date, 1); }
