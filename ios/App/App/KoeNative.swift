@@ -22,7 +22,32 @@ class KoeBridgeViewController: CAPBridgeViewController {
             let source = "document.querySelector('meta[name=viewport]').setAttribute('content','initial-scale=1.3,minimum-scale=1.3,maximum-scale=1.3,viewport-fit=cover')"
             webView?.configuration.userContentController.addUserScript(
                 WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+            // 入力欄を押したときに窓の下へ出る灰色の帯（iPhoneのキーボード上の入力補助バー）を出さない
+            webView?.koeHideInputAccessory()
         }
+    }
+}
+
+/// 入力補助バーを返さない代わりの部品（Macで動くときだけ使う）
+private final class KoeNoInputAccessory: NSObject {
+    @objc var inputAccessoryView: UIView? { nil }
+}
+
+extension WKWebView {
+    /// 文字入力を受け持つ内部の部品を、入力補助バーを持たない形に差し替える
+    func koeHideInputAccessory() {
+        guard let content = scrollView.subviews.first(where: { String(describing: type(of: $0)).hasPrefix("WKContent") }),
+              let base: AnyClass = object_getClass(content) else { return }
+        let name = "\(NSStringFromClass(base))_KoeNoInputAccessory"
+        var replaced: AnyClass? = NSClassFromString(name)
+        if replaced == nil {
+            guard let method = class_getInstanceMethod(KoeNoInputAccessory.self, #selector(getter: KoeNoInputAccessory.inputAccessoryView)),
+                  let made = objc_allocateClassPair(base, name, 0) else { return }
+            class_addMethod(made, #selector(getter: UIResponder.inputAccessoryView), method_getImplementation(method), method_getTypeEncoding(method))
+            objc_registerClassPair(made)
+            replaced = made
+        }
+        if let replaced = replaced { object_setClass(content, replaced) }
     }
 }
 
