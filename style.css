@@ -455,7 +455,7 @@ body.is-dragging{overflow:hidden;touch-action:none}
 .td-sec h3{margin:0 0 2px;font-family:var(--font-head);font-size:15px;font-weight:800}
 .td-empty{margin:0;color:var(--muted);font-size:13px}
 .td .wl-ev.past{opacity:.5}
-.td .wl-ev.now{box-shadow:0 0 0 2px var(--c)}
+.td .wl-ev.current{box-shadow:0 0 0 2px var(--c)}
 .td-task{display:flex;align-items:center;gap:8px;padding:5px 2px}
 .td-task.sub{margin-left:24px}
 .td-task.done .tk-box{background:var(--task)}
