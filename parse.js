@@ -31,6 +31,8 @@
       // 時間帯の言葉を日付＋時間帯に分ける
       .replace(/今夜|今晩/g, '今日の夜 ').replace(/今朝/g, '今日の朝 ').replace(/明晩/g, '明日の夜 ').replace(/明朝/g, '明日の朝 ')
       .replace(/正午/g, '12時')
+      // 音声で「1400から1500」と数字だけになった時刻の組を「14:00から15:00」にする（両方が時刻として正しいときだけ）
+      .replace(/(?<![\d:\/])(\d{1,2})(\d{2})\s*(から|より|〜)\s*(\d{1,2})(\d{2})(?![\d年円人個件回名枚歳:\/])/g, (all, h1, m1, sep, h2, m2) => (Number(h1) < 24 && Number(m1) < 60 && Number(h2) <= 24 && Number(m2) < 60 ? `${h1}:${m1}${sep}${h2}:${m2}` : all))
       // 音声の聞き違い：「3階」→「3回」。後ろに部屋や建物の言葉が続くとき、または「〇館」の直後なら「階」に直す
       .replace(/(\d+)\s*回(?=\s*(?:大|小|中|第)?(?:講堂|会議室|ホール|ロビー|ラウンジ|フロア|病棟|診察室|教室|研修室|応接室|事務室|[^\s、,。]{0,6}室))/g, '$1階')
       .replace(/((?:[新本別旧東西南北中]|\d+号)(?:館|刊|間|感|管|缶|巻))\s*(\d+)\s*回/g, '$1$2階')
@@ -99,10 +101,20 @@
   // ---- カレンダー ----
   function calendarAliases(cals) {
     const list = [];
+    // 名前に「自分」が入ったカレンダーがなければ、本人のカレンダー（Googleのメイン）を「自分用」で選べるようにする
+    const noSelf = !cals.some((c) => /自分/.test(c.name || ''));
     cals.forEach((c) => {
       const names = new Set([c.name]);
+      if (noSelf && c.own) { names.add('自分用'); names.add('自分'); }
       if (/ファミリー|家族/.test(c.name)) { names.add('ファミリー'); names.add('家族'); }
       if (/自分/.test(c.name)) { names.add('自分用'); names.add('自分'); }
+      // 音声の聞き違い：「自分用」→「自分よう」「じぶんよう」「自分様」など。名前の「用」を同じ読みの表記でも受け付ける
+      [...names].forEach((n) => {
+        if (!/用/.test(n)) return;
+        const kana = n.replace(/自分/g, 'じぶん');
+        for (const v of ['よう', '様', '要', '洋']) { names.add(n.replace(/用/g, v)); names.add(kana.replace(/用/g, v)); }
+        names.add(kana);
+      });
       if (/仕事/.test(c.name)) names.add('仕事');
       names.forEach((n) => n && list.push({ alias: n, cal: c }));
     });
@@ -117,6 +129,13 @@
       if (take(st, new RegExp(`^${a}(?:の予定|のカレンダー|カレンダー)?(?:に|の|で)?${DELIM}*`))) return cal;
       // 途中に単独で：「… 仕事 …」「… 仕事のカレンダーに …」
       if (take(st, new RegExp(`(?<=^|${DELIM})${a}(?:の予定|のカレンダー|カレンダー)(?:に|で)?(?=${DELIM}|$)|(?<=${DELIM})${a}(?=${DELIM}|$)`))) return cal;
+    }
+    // 音声では「、」が入らないので、文の途中・最後の「…会議自分用」「自分用に入れて」も拾う。
+    // 取り違えを防ぐため3文字以上の名前だけ。「ファミリーマート」のように、カタカナが続く別の言葉は除く
+    for (const { alias, cal } of calendarAliases(cals)) {
+      if ([...alias].length < 3) continue;
+      const a = esc(alias);
+      if (take(st, new RegExp(`${a}(?:の予定|のカレンダー|カレンダー)?(?:に入れて(?:おいて|ください)?|に登録(?:して(?:ください)?)?|に|で|へ)?(?![ァ-ヶーｦ-ﾟ])`))) return cal;
     }
     return null;
   }
@@ -379,7 +398,7 @@
   }
 
   // ---- 時間 ----
-  const T = '(午前|午後|朝|昼|夕方|夜)?\\s*(\\d{1,2})\\s*(?:時|:)\\s*(半|\\d{1,2}\\s*分?)?';
+  const T = '(午前|午後|朝|昼|夕方|夜)?\\s*(\\d{1,2})\\s*(?:時|:)\\s*(半|\\d{1,2}(?!\\d|\\s*時)\\s*分?)?';
   // guess：午前／午後を言わない 1〜6時は午後とみなす（「2時 歯医者」→ 14時）
   function toMin(ap, h, mm, guess) {
     h = Number(h);
@@ -405,7 +424,13 @@
       const dur = m[5] === '時間' ? Number(m[4]) * 60 + (m[6] ? 30 : 0) : Number(m[4]);
       return { start: s, end: s + Math.round(dur), endSaid: true };
     }
-    if ((m = take(st, new RegExp(`${T}\\s*(?:から|より|〜|-)\\s*${T}\\s*(?:まで)?`)))) {
+    // 「23時から翌日1時まで」「22時から翌朝6時」：終わりを次の日にする
+    if ((m = take(st, new RegExp(`${T}\\s*(?:から|より|〜|-)?\\s*(?:翌日|次の日|明くる日|翌(?=朝))の?\\s*${T}\\s*(?:まで)?`)))) {
+      const s = toMin(m[1], m[2], m[3], true), e = toMin(m[4], m[5], m[6]);
+      return { start: s, end: e + 1440, endSaid: true };
+    }
+    // 「から」を聞き落としても「14時15時」は14時から15時と読む（「14時15分」は1つの時刻のまま）
+    if ((m = take(st, new RegExp(`${T}\\s*(?:から|より|〜|-)?\\s*${T}(?!\\s*間)\\s*(?:まで)?`)))) {
       const s = toMin(m[1], m[2], m[3], true);
       // 終わりに午前/午後がなければ、始まりの午前/午後を引き継ぐ
       const e = toMin(m[4] || (m[1] && /午後|夕方|夜/.test(m[1]) ? m[1] : ''), m[5], m[6]);
@@ -683,7 +708,7 @@
     };
   }
 
-  const api = { parse, parseChange, parseCommand, normalize, applyDict, applyDictField, dictDiff, suggest, recurRule, parseRule, untilBefore, splitRule };
+  const api = { parse, parseChange, calendarAliases, parseCommand, normalize, applyDict, applyDictField, dictDiff, suggest, recurRule, parseRule, untilBefore, splitRule };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KoeParse = api;
 })(typeof window !== 'undefined' ? window : globalThis);

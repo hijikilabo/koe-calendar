@@ -55,3 +55,49 @@ test('ネイティブの古いセッションから遅れて届くイベント�
   listeners.result[0]({session:'old',text:'古い予定'});listeners.end[0]({session:'old'});assert.equal(heard,'');assert.equal(ended,0);
   listeners.result[0]({session:starts[0].session,text:'新しい予定',isFinal:true});assert.equal(heard,'新しい予定');
 });
+test('iOSが間の後で文を返し直しても、前に聞いた部分を落とさない',()=>{
+  const listeners={};const starts=[];
+  const plugin={addListener:(name,fn)=>{(listeners[name]||=[]).push(fn);return Promise.resolve({remove(){}})},start:async v=>{starts.push(v)},abort:async()=>{}};
+  const c=vm.createContext({window:{Capacitor:{isNativePlatform:()=>true,registerPlugin:()=>plugin}},getDict:()=>[],getCorpus:()=>({}),console});
+  vm.runInContext(fs.readFileSync(require.resolve('../js/native.js'),'utf8'),c);
+  const rec=new c.window.SpeechRecognition();let heard='';rec.onresult=e=>heard=e.results[0][0].transcript;rec.start();
+  const say=(text,isFinal=false,segmentEnd=false)=>listeners.result[0]({session:starts[0].session,text,isFinal,segmentEnd});
+  say('自分');say('自分用',false,true);say('14時');say('14時から15時');say('会議');say('会議',true);
+  assert.equal(heard,'自分用14時から15時会議');
+  // 通常の言い直し（書き出しが同じ・長くなる）は重ねない
+  const r2=new c.window.SpeechRecognition();let h2='';r2.onresult=e=>h2=e.results[0][0].transcript;r2.start();
+  const say2=(text)=>listeners.result[1]({session:starts[1].session,text});
+  say2('明日の');say2('明日14時');say2('明日14時会議');say2('明日14時、会議');assert.equal(h2,'明日14時、会議');
+});
+test('カレンダー名を聞き取りのヒントの先頭に入れる',()=>{
+  const c=vm.createContext({window:{},state:{calendars:[{name:'自分用'},{name:'仕事'}]},getDict:()=>[{to:'辞書'}],getCorpus:()=>({}),console});
+  vm.runInContext(fs.readFileSync(require.resolve('../js/native.js'),'utf8'),c);assert.deepEqual([...c.speechHints()],['自分用','仕事','辞書']);
+});
+test('区切りや「から」が聞き取れなくても、カレンダー・時刻・内容を分ける',()=>{
+  const cals=[{id:'m',name:'自分用',primary:true},{id:'w',name:'仕事'}];
+  for(const t of ['自分用、14時から15時、会議','自分用14時から15時会議','自分よう14時から15時会議','じぶんよう14時から15時会議','自分様14時から15時会議','自分用14時15時会議','自分用1400から1500会議']){
+    const r=P.parse(t,{now,calendars:cals});assert.equal(r.calId,'m',t);assert.equal(r.calSaid,true,t);assert.equal(r.start,840,t);assert.equal(r.end,900,t);assert.equal(r.title,'会議',t);
+  }
+  assert.equal(P.parse('自分用14時15分会議',{now,calendars:cals}).start,855);
+  assert.equal(P.parse('1000円から2000円の買い物',{now,calendars:cals}).start,null);
+});
+test('「翌日」「翌朝」で終わりを次の日にする',()=>{
+  for(const [t,end] of [['明日23時から翌日1時まで夜勤',1500],['22時から翌朝6時 夜勤',1800],['23時から次の日の2時 夜勤',1560]]){
+    const r=P.parse(t,{now});assert.equal(r.end,end,t);assert.equal(r.title,'夜勤',t);
+  }
+});
+test('Googleのメインのカレンダーの名前がメールアドレスでも「自分用」で選べる',()=>{
+  const g=[{id:'me',name:'someone@example.com',primary:true,own:true},{id:'fam',name:'ファミリー'}];
+  const r=P.parse('自分用、14時から15時、会議',{now,calendars:g});assert.equal(r.calId,'me');assert.equal(r.calSaid,true);assert.equal(r.title,'会議');
+  // 「自分用」という名前のカレンダーがあれば、そちらを選ぶ
+  const both=[{id:'x',name:'someone@example.com',primary:true,own:true},{id:'me',name:'自分用'}];
+  assert.equal(P.parse('自分用 14時 会議',{now,calendars:both}).calId,'me');
+});
+test('音声で「、」がなくても、文の途中・最後の「自分用」を拾い、別の言葉は拾わない',()=>{
+  const g=[{id:'me',name:'someone@example.com',primary:true,own:true},{id:'fam',name:'ファミリー'}];
+  for(const t of ['明日14時から15時会議自分用','明日14時から15時自分用で会議','明日自分用14時会議','明日14時会議自分用に入れて','会議を自分用に明日14時']){
+    const r=P.parse(t,{now,calendars:g});assert.equal(r.calId,'me',t);assert.equal(r.calSaid,true,t);assert.equal(r.title,'会議',t);
+  }
+  assert.equal(P.parse('明日14時会議ファミリー',{now,calendars:g}).calId,'fam');
+  const m=P.parse('明日14時ファミリーマートで買い物',{now,calendars:g});assert.equal(m.calSaid,false);assert.equal(m.location,'ファミリーマート');
+});

@@ -119,7 +119,9 @@ function renderTasks() {
     return;
   }
   const list = visibleTasks();
-  const open = side || store.get('tasksOpen', true); // 広い画面では右に常に出す
+  // 広い画面では右に常に出す。スマホの週・月表示は予定の表示を広く取るため、最初はたたむ（開閉はこの表示用に覚える）
+  const openKey = state.view === 'week' || state.view === 'month' ? 'tasksOpenGrid' : 'tasksOpen';
+  const open = side || store.get(openKey, openKey === 'tasksOpen');
   const today = startOfDay(new Date());
   box.innerHTML = `
     <button class="tk-head" id="tk-toggle" aria-expanded="${open}"><b>タスク</b><span class="tk-n">${list.length}</span><span class="tk-arrow">${open ? '▾' : '▸'}</span></button>
@@ -129,7 +131,7 @@ function renderTasks() {
         <button class="tk-title">${esc(t.title)}${state.taskLists.length > 1 && t.listTitle ? `<small>${esc(t.listTitle)}</small>` : ''}</button>
         <span class="tk-due${late ? ' late' : ''}">${t.due ? `${t.due.getMonth() + 1}/${t.due.getDate()}（${WD[t.due.getDay()]}）${late ? ' 期限切れ' : ''}` : '期限なし'}</span></li>`;
     }).join('') || '<li class="tk-empty">この期間のタスクはありません</li>'}</ul>`;
-  $('#tk-toggle').onclick = () => { if (side) return; store.set('tasksOpen', !open); renderTasks(); };
+  $('#tk-toggle').onclick = () => { if (side) return; store.set(openKey, !open); renderTasks(); };
   box.querySelectorAll('li[data-id]').forEach((li) => {
     const t = state.tasks.find((x) => x.id === li.dataset.id);
     li.querySelector('.tk-title').onclick = () => openTask(t);

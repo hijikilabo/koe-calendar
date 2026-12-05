@@ -1,7 +1,8 @@
 // Koe：Googleとのやり取り、保存、元に戻す
 'use strict';
 // ---------- データ ----------
-async function load() {
+// opt.nav：前後の月・週・日へ移ったとき。保存済み（先読み分を含む）をすぐ出してから最新を取りに行く
+async function load(opt = {}) {
   const id = ++state.reqId;
   const [s, e] = range();
   if (state.demo) {
@@ -16,11 +17,11 @@ async function load() {
   if (state.local) { loadLocal(s, e); return; }
   if (state.apple) { await loadApple(id, s, e); return; }
   if (!state.token) { loadCached(); return; } // 接続が切れている間は保存済みを表示
+  if (opt.nav) showCachedFirst(); // 通信を待たずに、移った先をすぐ出す（保存がなければ空の枠）
   $('#view').classList.add('loading');
   try {
     const holidayCals = state.calendars.filter(isHolidayCal);
-    // メモのカレンダーは、表示を切っていても読む
-    const targets = state.calendars.filter((c) => !state.hidden.has(c.id) || isHolidayCal(c) || c.id === memoCalId());
+    const targets = rangeTargets();
     const tasksP = state.tasksOk ? fetchTasks().catch((err) => { if (err.scope) state.tasksOk = false; else if (err.auth) throw err; else console.error(err && err.message ? err.message : String(err)); return state.tasks; }) : Promise.resolve([]);
     const [lists, tasks] = await Promise.all([Promise.all(targets.map((c) => fetchEvents(c, s, e))), tasksP]);
     if (id !== state.reqId) return;
@@ -37,6 +38,7 @@ async function load() {
     const same = state.firstKey && state.firstKey === cacheKey(kept, tasks, [...hol]);
     state.firstKey = null;
     if (same) renderConn(); else render(); // 先に出した控えと同じなら描き直さない
+    prefetchAround(id);
   } catch (err) {
     if (id !== state.reqId) return;
     if (err && err.auth) { handleError(err); return; }
@@ -44,6 +46,34 @@ async function load() {
     if (!loadCached()) toast('読み込めませんでした。通信を確認してください');
   } finally {
     if (id === state.reqId) $('#view').classList.remove('loading');
+  }
+}
+
+// 読むカレンダー。メモのカレンダーは、表示を切っていても読む
+const rangeTargets = () => state.calendars.filter((c) => !state.hidden.has(c.id) || isHolidayCal(c) || c.id === memoCalId());
+// 前後の表示の基準日（左右スワイプ・矢印と同じ動き）
+function neighborAnchor(dir, view = state.view, a = state.anchor) {
+  if (view === 'day') return addDays(a, dir);
+  if (view === 'week') return addDays(a, 7 * dir);
+  return new Date(a.getFullYear(), a.getMonth() + dir, 1);
+}
+// 前後の月・週・日を裏で読んでおき、スワイプしたらすぐ出せるようにする（5分以内に読んだものは読み直さない）
+async function prefetchAround(id) {
+  const view = state.view;
+  if (view === 'today' || state.demo || state.local || state.apple || !state.token) return;
+  for (const dir of [1, -1]) {
+    const [s, e] = range(view, neighborAnchor(dir, view));
+    const key = `${view}|${ymd(s)}`;
+    const old = store.get('evCache', {})[key];
+    if (old && Date.now() - old.at < 5 * 60000) continue;
+    try {
+      const lists = await Promise.all(rangeTargets().map((c) => fetchEvents(c, s, e)));
+      if (id !== state.reqId) return; // 別の画面へ移った
+      const holidayCals = state.calendars.filter(isHolidayCal);
+      const hol = new Map();
+      lists.flat().forEach((ev) => { if (holidayCals.some((c) => c.id === ev.calId)) hol.set(ymd(ev.start), ev.title); });
+      saveCache(key, lists.flat().filter((ev) => !state.hidden.has(ev.calId) || ev.diary), state.tasks, hol);
+    } catch (err) { return; } // 先読みの失敗は表示に出さない
   }
 }
 
@@ -144,7 +174,7 @@ async function api(path, method = 'GET', body, retried) {
 async function fetchCalendars() {
   const data = await api('/users/me/calendarList?minAccessRole=reader');
   state.calendars = (data.items || []).map((c) => ({
-    id: c.id, name: c.summaryOverride || c.summary, color: c.backgroundColor || '#2f5d8a', text: c.foregroundColor || '#fff', primary: !!c.primary,
+    id: c.id, name: c.summaryOverride || c.summary, color: c.backgroundColor || '#2f5d8a', text: c.foregroundColor || '#fff', primary: !!c.primary, own: !!c.primary, // Googleのメインのカレンダーは本人のもの（名前がメールアドレスでも「自分用」で選べるように）
     writable: c.accessRole === 'owner' || c.accessRole === 'writer', defaultReminders: c.defaultReminders || [],
   })).sort((a, b) => b.primary - a.primary);
   applyCalColors(state.calendars);

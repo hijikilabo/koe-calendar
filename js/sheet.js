@@ -151,7 +151,7 @@ function openEvent(ev) {
     const t = $('#e-text').value.trim();
     if (t) { $('#e-text').blur(); withScope(ev, 'どの範囲を変更しますか？', (sc) => { if (!openEdit(ev, t, sc)) openEvent(ev); }); }
   };
-  $('#e-mic').onclick = () => startVoice((t) => withScope(ev, 'どの範囲を変更しますか？', (sc) => { if (!openEdit(ev, t, sc)) openEvent(ev); }), '変更したい内容を話してください（例：15時からに変更）');
+  $('#e-mic').onclick = () => startVoice((t) => withScope(ev, 'どの範囲を変更しますか？', (sc) => { if (!openEdit(ev, t, sc)) openEvent(ev); }), '変更したい内容を話してください（例：15時からに変更）', previewChange);
   $('#e-edit').onclick = () => withScope(ev, 'どの範囲を変更しますか？', (sc) => openEdit(ev, '', sc));
   $('#e-dup').onclick = () => openDuplicate(ev);
   // 削除は2段階で確認（繰り返しは先に範囲を選ぶ）
@@ -195,7 +195,7 @@ function confirmDelete(ev, scope, when) {
 function openDuplicate(ev) {
   const v = eventToForm(ev);
   openForm(v, {
-    heading: '複製して登録しますか？', busyLabel: '登録中…', fixedKind: true, keepRemind: true, allowRecur: true,
+    heading: '複製して登録しますか？', okLabel: '登録する', busyLabel: '登録中…', fixedKind: true, keepRemind: true, allowRecur: true,
     onOk: async (out) => {
       const undo = await insertEvent(out);
       noteCorpus(out);

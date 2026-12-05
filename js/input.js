@@ -10,10 +10,11 @@ const VOICE_ERR = {
   'network': '音声認識につながりませんでした。通信を確認してください',
 };
 
-function startVoice(onText = openConfirm, prompt = '話してください\n例：明日14時、会議、本館3階会議室、10分前に通知') {
+function startVoice(onText = openConfirm, prompt = '話してください\n例：明日14時、会議、本館3階会議室、10分前に通知', preview = null) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { toast('このブラウザは声の入力に対応していません。文字で入力してください'); return; }
   voice.open = true; voice.onText = onText; voice.prompt = prompt;
+  voice.preview = preview || (onText === openConfirm ? (t) => previewNew(t) : null);
   if (onText === openConfirm) voice.slot = null;
   $('#voice').hidden = false; $('#sheet-bg').hidden = false;
   drawVoiceQuick();
@@ -24,6 +25,55 @@ function setHeard(text) {
   const h = $('#v-heard');
   h.textContent = text || voice.prompt;
   h.classList.toggle('empty', !text);
+  drawPreview(text);
+}
+
+// ---------- 話している間の読み取り表示 ----------
+// 確認画面と同じ読み取りで、カレンダー・日時・内容などを並べる。言っていない項目（既定の値）は薄く出す
+function drawPreview(text) {
+  const box = $('#v-preview'); if (!box) return;
+  let items = null;
+  try { items = text && voice.preview ? voice.preview(text) : null; } catch (err) { console.warn(err); }
+  box.hidden = !items || !items.length;
+  box.innerHTML = (items || []).map((it) => `<span class="vp${it.dim ? ' dim' : ''}${it.kind ? ` vp-${it.kind}` : ''}">${it.label ? `<small>${esc(it.label)}</small>` : ''}${it.color ? `<i class="c-dot" style="--c:${it.color}"></i>` : ''}${esc(it.v)}</span>`).join('');
+}
+const vpDay = (d) => `${d.getMonth() + 1}/${d.getDate()}（${WD[d.getDay()]}）`;
+const vpTime = (m) => (m >= 1440 ? `翌${minToHM(m - 1440)}` : minToHM(m));
+function previewNew(text, slot) {
+  const cals = writableCals(); if (!cals.length) return null;
+  const t = applyDict(text);
+  if (!slot && window.KoeParse.parseCommand(t, pOpts())) return null; // 「明日の予定は？」などの操作
+  const p = draftNew(t, slot, cals);
+  const out = [];
+  const task = p.kind === 'task' && !(state.apple && !state.appleTasks);
+  out.push({ v: task ? 'タスク' : '予定', kind: task ? 'task' : 'ev' });
+  const dateSaid = p.dateSaid || !!slot;
+  if (task) out.push({ label: '期限', v: dateSaid ? vpDay(p.date) : 'なし', dim: !dateSaid });
+  else if (p.allDay) out.push({ v: `${vpDay(p.date)}${p.spanDays > 1 ? `〜${vpDay(addDays(p.date, p.spanDays - 1))}` : ''} 終日`, dim: !dateSaid });
+  else out.push({ v: `${vpDay(p.date)} ${vpTime(p.start)}〜${vpTime(p.end + (p.endDays || 0) * 1440)}`, dim: !dateSaid && p.start == null });
+  if (p.title) out.push({ label: '内容', v: p.title });
+  if (!task) {
+    const cal = cals.find((c) => c.id === p.calId);
+    if (cal) out.push({ v: cal.name, color: cal.color, dim: !p.calSaid });
+    if (p.location) out.push({ label: '場所', v: p.location });
+    if (p.remind) out.push({ label: '通知', v: p.remind.label });
+    if (p.recur) out.push({ label: '繰り返し', v: recurText(p.recur, p.date) });
+  }
+  return out;
+}
+// 予定の変更：言った項目だけを出す
+function previewChange(text) {
+  const c = window.KoeParse.parseChange(applyDict(text), pOpts({ calendars: writableCals() }));
+  const out = [];
+  if (c.date) out.push({ label: '日付', v: vpDay(c.date) });
+  if (c.allDay === true) out.push({ label: '時刻', v: '終日' });
+  if (c.start != null) out.push({ label: '時刻', v: c.end != null ? `${vpTime(c.start)}〜${vpTime(c.end)}` : `${vpTime(c.start)}から` });
+  else if (c.end != null) out.push({ label: '終わり', v: vpTime(c.end) });
+  if (c.title !== undefined) out.push({ label: '内容', v: c.title || '（なし）' });
+  if (c.location !== undefined) out.push({ label: '場所', v: c.location || '（なし）' });
+  if (c.calId) { const cal = state.calendars.find((x) => x.id === c.calId); if (cal) out.push({ v: cal.name, color: cal.color }); }
+  if (c.remind) out.push({ label: '通知', v: c.remind.label });
+  return out.length ? [{ v: '変更', kind: 'ev' }, ...out] : null;
 }
 
 function listen(SR = window.SpeechRecognition || window.webkitSpeechRecognition) {
@@ -101,7 +151,7 @@ function startSlot(slot, markParent, markTop) {
   voice.slot = slot;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { useTextForSlot(slot); return; }
-  startVoice((t) => openConfirm(t, slot), `${slotLabel(slot)} の予定を話してください\n例：会議、本館3階会議室、10分前に通知`);
+  startVoice((t) => openConfirm(t, slot), `${slotLabel(slot)} の予定を話してください\n例：会議、本館3階会議室、10分前に通知`, (t) => previewNew(t, slot));
 }
 
 function useTextForSlot(slot) {
@@ -111,7 +161,7 @@ function useTextForSlot(slot) {
 }
 function clearSlot() {
   pendingSlot = null;
-  $('#intext').placeholder = '打って登録…（例：明日14時 打ち合わせ）';
+  $('#intext').placeholder = '打って登録（例：明日14時 会議）';
 }
 
 // 長押しを検出。指が動いたら（スクロール）取り消す
