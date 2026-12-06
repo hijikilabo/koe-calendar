@@ -5,6 +5,9 @@ function render() {
   document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.view === state.view));
   closeDayPop();
   hideTip();
+  // 予定を動かしている途中で描き直したときに、影や「ドラッグ中」の印を残さない
+  document.body.classList.remove('is-dragging');
+  document.querySelectorAll('.ev-ghost, .m-ghost').forEach((g) => g.remove());
   $('#title').innerHTML = titleHTML();
   // 「今日」ボタン：今日の画面では出さない（見出しとタブにもあるため）。今日を含む表示では薄くする
   { const [rs, re] = range(), now = new Date(); const b = $('#btn-today');
@@ -182,7 +185,7 @@ function renderToday() {
   const byTime = (a, b) => (b.allDay - a.allDay) || (a.start - b.start);
   const list = (d) => eventsOn(d).sort(byTime);
   const evRow = (ev, d) => {
-    const it = el('button', 'wl-ev' + (!ev.allDay && ev.end <= now && sameDay(d, today) ? ' past' : '') + (!ev.allDay && ev.start <= now && ev.end > now && sameDay(d, today) ? ' now' : ''));
+    const it = el('button', 'wl-ev' + (!ev.allDay && ev.end <= now && sameDay(d, today) ? ' past' : '') + (!ev.allDay && ev.start <= now && ev.end > now && sameDay(d, today) ? ' current' : '')); // 進行中（「now」は現在時刻の線と同じ名前になるので使わない）
     it.style.setProperty('--c', ev.color);
     it.innerHTML = `<span class="wl-time">${ev.allDay ? '終日' : sameDay(ev.start, d) ? hm(ev.start) : '続き'}</span><span class="wl-title"><span class="event-name">${eventFlags(ev)}${esc(ev.title)}</span>${ev.location ? `<small>${esc(ev.location)}</small>` : ''}</span>`;
     it.onclick = () => openEvent(ev);
