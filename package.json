@@ -2,7 +2,7 @@
   "name": "koe-calendar",
   "version": "1.0.0",
   "private": true,
-  "description": "Koe（コエ）のiOSアプリ版を作るための設定",
+  "description": "こえ。（koe.）のiOSアプリ版を作るための設定",
   "scripts": {
     "ios": "sh scripts/build-ios.sh"
   },

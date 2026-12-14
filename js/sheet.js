@@ -143,7 +143,7 @@ function openEvent(ev) {
         <button class="act" id="e-dup">複製</button>
         <button class="act danger" id="e-del">削除</button>
       </div>`
-      : `<p class="note">${ev.locked ? '出席者のいる予定は、Koeでは変更や削除ができません。' : 'このカレンダーは見るだけで、変更や削除はできません。'}</p>`}`);
+      : `<p class="note">${ev.locked ? '出席者のいる予定は、「こえ。」では変更や削除ができません。' : 'このカレンダーは見るだけで、変更や削除はできません。'}</p>`}`);
   if (!canEdit) return;
 
   $('#e-form').onsubmit = (e) => {

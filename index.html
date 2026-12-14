@@ -6,20 +6,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Koe">
+<meta name="apple-mobile-web-app-title" content="こえ。">
+<meta name="application-name" content="こえ。">
+<meta name="description" content="こえ。（koe.）は、声で入れる手帳。書くより、話そう。話すか打つだけで、予定とタスクを登録できます。">
 <meta name="theme-color" content="#ffffff">
-<title>Koe</title>
+<title>こえ。｜声で入れる手帳</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Shippori+Mincho:wght@600;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=202612051300">
-<link rel="stylesheet" href="themes.css?v=202612051300">
-<link rel="stylesheet" href="techo.css?v=202612051300">
-<link rel="stylesheet" href="notes.css?v=202612051300">
-<link rel="stylesheet" href="wide.css?v=202612051300">
+<link rel="stylesheet" href="style.css?v=202612141500">
+<link rel="stylesheet" href="themes.css?v=202612141500">
+<link rel="stylesheet" href="techo.css?v=202612141500">
+<link rel="stylesheet" href="notes.css?v=202612141500">
+<link rel="stylesheet" href="wide.css?v=202612141500">
 <script>
   // 画面が出る前にテーマを当てる（ちらつき防止）
   (function () {
@@ -77,19 +79,20 @@
 <div class="login" id="login" hidden>
   <div class="login-card">
     <img src="icons/icon-192.png" alt="">
-    <h1>Koe</h1>
-    <p id="login-lead">話すだけで、予定とタスクが入る手帳。<br>Googleカレンダーと ToDo リストを使うため、Googleアカウントでログインします。</p>
+    <h1>こえ。</h1>
+    <p class="login-sub">声で入れる手帳</p>
+    <p id="login-lead">書くより、話そう。<br>Googleカレンダーと ToDo リストを使うため、Googleアカウントでログインします。</p>
     <button class="gsi-btn" id="btn-login" disabled><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 16.03-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.3 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Google でログイン</span></button>
     <div class="login-more" id="login-more" hidden>
       <p class="login-note">Googleカレンダーと ToDo リストを使います。</p>
       <button class="gsi-btn" id="btn-use-apple">Appleカレンダーを使う</button>
       <p class="login-note">この端末のカレンダーとリマインダーを使います。</p>
-      <button class="gsi-btn" id="btn-use-local">Koeだけで使う</button>
+      <button class="gsi-btn" id="btn-use-local">「こえ。」だけで使う</button>
       <p class="login-note">アカウントはいりません。予定はこの端末の中だけに保存します。</p>
     </div>
     <button class="link" id="btn-demo">ログインせずにお試し表示</button>
     <div class="login-links">
-      <a class="link" href="https://hijikiogan-sudo.github.io/koe-calendar/about.html" target="_blank" rel="noopener">Koeについて</a>
+      <a class="link" href="https://hijikiogan-sudo.github.io/koe-calendar/about.html" target="_blank" rel="noopener">「こえ。」について</a>
       <a class="link" href="https://hijikiogan-sudo.github.io/koe-calendar/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>
     </div>
   </div>
@@ -113,21 +116,21 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="config.js?v=202612051300"></script>
-<script src="parse.js?v=202612051300"></script>
-<script src="rokuyo.js?v=202612051300"></script>
-<script src="js/native.js?v=202612051300"></script>
-<script src="js/core.js?v=202612051300"></script>
-<script src="js/view.js?v=202612051300"></script>
-<script src="js/sheet.js?v=202612051300"></script>
-<script src="js/menu.js?v=202612051300"></script>
-<script src="js/data.js?v=202612051300"></script>
-<script src="js/form.js?v=202612051300"></script>
-<script src="js/tasks.js?v=202612051300"></script>
-<script src="js/edit.js?v=202612051300"></script>
-<script src="js/local.js?v=202612051300"></script>
-<script src="js/input.js?v=202612051300"></script>
-<script src="js/boot.js?v=202612051300"></script>
+<script src="config.js?v=202612141500"></script>
+<script src="parse.js?v=202612141500"></script>
+<script src="rokuyo.js?v=202612141500"></script>
+<script src="js/native.js?v=202612141500"></script>
+<script src="js/core.js?v=202612141500"></script>
+<script src="js/view.js?v=202612141500"></script>
+<script src="js/sheet.js?v=202612141500"></script>
+<script src="js/menu.js?v=202612141500"></script>
+<script src="js/data.js?v=202612141500"></script>
+<script src="js/form.js?v=202612141500"></script>
+<script src="js/tasks.js?v=202612141500"></script>
+<script src="js/edit.js?v=202612141500"></script>
+<script src="js/local.js?v=202612141500"></script>
+<script src="js/input.js?v=202612141500"></script>
+<script src="js/boot.js?v=202612141500"></script>
 <script src="https://accounts.google.com/gsi/client" async onload="window.onGsiLoaded && window.onGsiLoaded()"></script>
 </body>
 </html>

@@ -103,7 +103,7 @@ async function enterAppleView() {
     if (status !== 'allowed') {
       if (!$('#login').hidden) { toast('カレンダーの利用が許可されていません。設定アプリで許可してください'); return; }
       openSheet(`<h2>Appleカレンダー</h2>
-        <p class="note">カレンダーの利用が許可されていません。設定アプリのプライバシーから、Koeのカレンダーをオンにしてください。</p>
+        <p class="note">カレンダーの利用が許可されていません。設定アプリのプライバシーから、「こえ。」のカレンダーをオンにしてください。</p>
         <button class="act" id="ac-close">閉じる</button>`);
       $('#ac-close').onclick = closeSheet;
       return;

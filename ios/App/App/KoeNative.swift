@@ -738,7 +738,7 @@ public class KoeLocalPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func notifyTest(_ call: CAPPluginCall) {
         let content = UNMutableNotificationContent()
-        content.title = "Koeのテスト通知"
+        content.title = "「こえ。」のテスト通知"
         content.body = "通知が届きました。予定には、別途通知時刻を設定してください。"
         content.sound = .default
         let request = UNNotificationRequest(identifier: "koe-notification-test", content: content,

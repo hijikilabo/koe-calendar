@@ -58,7 +58,7 @@ function setDict(d) { store.set('dict', d); touchSync(); }
 // 辞書か設定が変わったら、少し待ってGoogle ToDoに保存する
 function touchSync() {
   store.set('dictAt', Date.now());
-  if (state.offGoogle) return; // AppleやKoeだけの表示ではGoogleと通信しない
+  if (state.offGoogle) return; // Appleや「こえ。」だけの表示ではGoogleと通信しない
   clearTimeout(dictPushTimer);
   dictPushTimer = setTimeout(() => pushDict().catch((err) => console.warn('設定の保存に失敗', err)), 800);
 }
@@ -149,7 +149,7 @@ function openShow() {
   openSheet(`<h2>表示するもの</h2>
     <div class="sec">カレンダー</div>${cals || '<p class="note">カレンダーを読み込んでいます</p>'}
     ${lists ? `<div class="sec">ToDoリスト</div>${lists}` : ''}
-    <p class="note">チェックを外すと、Koeの画面に出なくなるだけです。${state.offGoogle ? '予定やタスク' : 'Googleの予定やタスク'}は消えません。</p>
+    <p class="note">チェックを外すと、「こえ。」の画面に出なくなるだけです。${state.offGoogle ? '予定やタスク' : 'Googleの予定やタスク'}は消えません。</p>
     <button class="act" id="show-close">閉じる</button>`);
   const sh = $('#sheet');
   bindShowChecks(sh);
@@ -236,12 +236,12 @@ function openMenu() {
       </form>
       <p class="note" style="margin-top:6px">iPhoneは「たかし」を「隆」などの漢字で書き起こします。確認画面に出た字を登録してください。「、」で区切ると複数まとめて登録できます。Google ToDoの「Koe設定」リストを使って、iPhoneとパソコンで共有します。</p>`)}
     ${group('notifications', '通知の確認', `
-      <p class="note">${state.local ? '通知を設定した予定を、このiPhoneに予約します。' : state.apple ? '予定の通知はAppleカレンダーが届けます。iPhoneの設定で「カレンダー」の通知とサウンドを確認してください。' : '予定の通知はGoogleカレンダーが届けます。iPhoneのGoogleカレンダーアプリで同じアカウントを使い、通知を許可してください。Koeからのプッシュ通知は行っていません。'}</p>
+      <p class="note">${state.local ? '通知を設定した予定を、このiPhoneに予約します。' : state.apple ? '予定の通知はAppleカレンダーが届けます。iPhoneの設定で「カレンダー」の通知とサウンドを確認してください。' : '予定の通知はGoogleカレンダーが届けます。iPhoneのGoogleカレンダーアプリで同じアカウントを使い、通知を許可してください。「こえ。」からのプッシュ通知は行っていません。'}</p>
       <p class="note">「通知なし」の予定は鳴りません。通知時刻を過ぎてから設定した通知は、さかのぼって鳴りません。</p>
-      ${NATIVE ? '<p class="note" id="m-notify-status">通知の状態を確認中…</p><button class="act" id="m-notify-test">Koeのテスト通知（5秒後）</button><p class="note">テストはKoe自体の通知を確認します。Google・Appleカレンダーからの通知は、それぞれのアプリの通知設定で確認してください。届かない場合は、設定アプリの「通知」、集中モード、サイレントモードを確認してください。</p>' : '<p class="note">このWeb版は、閉じた状態や画面をロックした状態でKoeから通知できません。Googleカレンダーアプリの通知を利用してください。</p>'}`)}
+      ${NATIVE ? '<p class="note" id="m-notify-status">通知の状態を確認中…</p><button class="act" id="m-notify-test">「こえ。」のテスト通知（5秒後）</button><p class="note">テストは「こえ。」自体の通知を確認します。Google・Appleカレンダーからの通知は、それぞれのアプリの通知設定で確認してください。届かない場合は、設定アプリの「通知」、集中モード、サイレントモードを確認してください。</p>' : '<p class="note">このWeb版は、閉じた状態や画面をロックした状態で「こえ。」から通知できません。Googleカレンダーアプリの通知を利用してください。</p>'}`)}
     ${MOUSE.matches ? group('keys', 'キーボード操作', KEY_HELP) : ''}
     ${group('sync', '同期とアカウント', `
-      <p class="note" style="margin-top:0">${state.local ? 'Koeの中だけに保存しています。通知はこの端末で鳴ります。アプリを消すと中身も消えるので、ときどき書き出して、別の場所に置いてください。' : state.apple ? 'Appleカレンダーを使っています。ここでの登録・変更・削除はAppleカレンダーとリマインダーに入ります。' : state.demo ? 'お試し表示中です。' : state.token ? 'Googleに接続中です。開いたときと、アプリに戻ったときに自動で更新します。' : 'Googleとの接続が切れています。'}</p>
+      <p class="note" style="margin-top:0">${state.local ? '「こえ。」の中だけに保存しています。通知はこの端末で鳴ります。アプリを消すと中身も消えるので、ときどき書き出して、別の場所に置いてください。' : state.apple ? 'Appleカレンダーを使っています。ここでの登録・変更・削除はAppleカレンダーとリマインダーに入ります。' : state.demo ? 'お試し表示中です。' : state.token ? 'Googleに接続中です。開いたときと、アプリに戻ったときに自動で更新します。' : 'Googleとの接続が切れています。'}</p>
       <p class="note" style="margin-top:4px">もしかしての候補：<span id="m-corpus"></span></p>
       <button class="act" id="m-corpus-reload" style="margin-top:6px">今すぐ更新</button>
       ${state.local ? `
@@ -251,7 +251,7 @@ function openMenu() {
       ${state.offGoogle ? '' : state.demo
         ? (cfgClientId() ? '<button class="act" id="m-login">Googleでログインする</button>' : '<p class="note">Googleとつなぐには config.js にクライアントIDを設定します（SETUP.md 参照）。</p>')
         : '<button class="act" id="m-logout">ログアウト</button>'}`)}
-    <p class="note">Koe ・ 版 ${APP_VERSION}<br>辞書と設定は、Google ToDoの「Koe設定」リストでiPhoneとパソコンに共有します。<br><a class="link" href="https://hijikiogan-sudo.github.io/koe-calendar/about.html" target="_blank" rel="noopener">Koeについて</a> ・ <a class="link" href="https://hijikiogan-sudo.github.io/koe-calendar/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>`);
+    <p class="note">こえ。 ・ 版 ${APP_VERSION}<br>辞書と設定は、Google ToDoの「Koe設定」リストでiPhoneとパソコンに共有します。<br><a class="link" href="https://hijikiogan-sudo.github.io/koe-calendar/about.html" target="_blank" rel="noopener">「こえ。」について</a> ・ <a class="link" href="https://hijikiogan-sudo.github.io/koe-calendar/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>`);
   const sh = $('#sheet');
   sh.querySelectorAll('.mgroup').forEach((d) => d.addEventListener('toggle', () => { if (d.open) menuOpen.add(d.dataset.g); else menuOpen.delete(d.dataset.g); }));
   sh.querySelectorAll('select.cfg').forEach((x) => x.onchange = () => {
@@ -312,7 +312,7 @@ function openMenu() {
     const showNotifyStatus = async () => {
       const result = await KoeLocal.notifyStatus();
       if (!statusBox.isConnected) return result;
-      statusBox.textContent = `Koeの通知：${({ allowed: '許可済み', denied: '許可されていません。設定アプリの「通知」→「Koe」で許可してください', undecided: 'まだ許可していません' })[result.status] || '確認できません'}${result.status === 'allowed' ? ` ／ バナー：${result.alert ? 'オン' : 'オフ'} ／ サウンド：${result.sound ? 'オン' : 'オフ'} ／ 予定の予約：${result.pending}件` : ''}`;
+      statusBox.textContent = `「こえ。」の通知：${({ allowed: '許可済み', denied: '許可されていません。設定アプリの「通知」→「こえ。」で許可してください', undecided: 'まだ許可していません' })[result.status] || '確認できません'}${result.status === 'allowed' ? ` ／ バナー：${result.alert ? 'オン' : 'オフ'} ／ サウンド：${result.sound ? 'オン' : 'オフ'} ／ 予定の予約：${result.pending}件` : ''}`;
       return result;
     };
     showNotifyStatus().catch(() => { if (statusBox.isConnected) statusBox.textContent = '通知の状態を取得できませんでした。最新版のアプリが必要です'; });
@@ -321,7 +321,7 @@ function openMenu() {
       try {
         let { status } = await KoeLocal.notifyStatus();
         if (status === 'undecided') ({ status } = await KoeLocal.notifyRequest());
-        if (status !== 'allowed') { await showNotifyStatus(); toast('設定アプリの「通知」→「Koe」で通知を許可してください'); return; }
+        if (status !== 'allowed') { await showNotifyStatus(); toast('設定アプリの「通知」→「こえ。」で通知を許可してください'); return; }
         await KoeLocal.notifyTest();
         if (state.local) await localNotifySync(false);
         await showNotifyStatus();
@@ -345,7 +345,7 @@ function openModeSheet() {
     <p class="note">切り替えても、予定は移りません。それぞれの場所に残っていて、戻せばまた見られます。</p>
     ${opt('mode-google', 'google', 'Googleカレンダーを使う')}
     ${opt('mode-apple', 'apple', 'Appleカレンダーを使う')}
-    ${opt('mode-local', 'local', 'Koeだけで使う')}
+    ${opt('mode-local', 'local', '「こえ。」だけで使う')}
     <button class="act" id="mode-back">戻る</button>`);
   $('#mode-google').onclick = useGoogleMode;
   $('#mode-apple').onclick = enterAppleView;

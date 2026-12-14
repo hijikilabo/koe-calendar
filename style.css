@@ -208,6 +208,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .login-card img{width:88px;height:88px;border-radius:22px;margin:0 auto;box-shadow:0 6px 18px rgba(0,0,0,.15)}
 .login-card h1{margin:0;font-family:var(--font-head);font-size:30px;letter-spacing:.02em}
 .login-card p{margin:0;color:var(--muted);line-height:1.7}
+.login-card p.login-sub{margin-top:-10px;font-size:14px;letter-spacing:.08em}
 .primary{background:var(--accent);color:var(--on-accent);border-radius:calc(var(--r) + 4px);padding:14px;font-size:16px;font-weight:700}
 .primary:disabled{opacity:.5}
 /* Googleの決まり（ライト）：白地・細い枠・色付きのGをそのまま使う */

@@ -1,7 +1,7 @@
 {
-  "name": "Koe",
-  "short_name": "Koe",
-  "description": "話すだけで、予定とタスクが入る手帳",
+  "name": "こえ。｜声で入れる手帳",
+  "short_name": "こえ。",
+  "description": "声で入れる手帳。書くより、話そう。",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",

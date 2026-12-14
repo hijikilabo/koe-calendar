@@ -192,7 +192,7 @@ function openForm(v, opt) {
     kind = k;
     sh.classList.toggle('as-task', k === 'task');
     sh.querySelectorAll('.kind-seg button').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
-    $('#c-kind-note').textContent = state.local ? 'Koeの中に保存します' : k === 'task' ? (state.apple ? 'Appleのリマインダーに入ります' : 'Google ToDoリストに入ります') : state.apple ? 'Appleカレンダーに入ります' : 'Googleカレンダーに入ります';
+    $('#c-kind-note').textContent = state.local ? '「こえ。」の中に保存します' : k === 'task' ? (state.apple ? 'Appleのリマインダーに入ります' : 'Google ToDoリストに入ります') : state.apple ? 'Appleカレンダーに入ります' : 'Googleカレンダーに入ります';
     $('#c-date-l').textContent = k === 'task' ? '期限' : '開始日';
     $('#c-date').disabled = k === 'task' && $('#c-nodue').checked;
   };
