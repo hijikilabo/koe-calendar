@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>リマインダーをKoeのタスクとして表示・登録するために使います。</string>
+	<string>リマインダーを「こえ。」のタスクとして表示・登録するために使います。</string>
 	<key>NSRemindersUsageDescription</key>
-	<string>リマインダーをKoeのタスクとして表示・登録するために使います。</string>
+	<string>リマインダーを「こえ。」のタスクとして表示・登録するために使います。</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>カレンダーの予定をKoeで表示・登録・変更するために使います。</string>
+	<string>カレンダーの予定を「こえ。」で表示・登録・変更するために使います。</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>カレンダーの予定をKoeで表示・登録・変更するために使います。</string>
+	<string>カレンダーの予定を「こえ。」で表示・登録・変更するために使います。</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>声で予定やタスクを入れるためにマイクを使います。</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
@@ -21,7 +21,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ja</string>
 	<key>CFBundleDisplayName</key>
-        <string>Koe</string>
+        <string>こえ。</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

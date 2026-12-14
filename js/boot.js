@@ -37,7 +37,7 @@ function prepareNativeLogin() {
   };
   $('#btn-login').disabled = false;
   // アプリ版の最初の画面では、Google、Apple、Koeだけから選べる
-  $('#login-lead').innerHTML = '話すだけで、予定とタスクが入る手帳。<br>予定をどこに置くか選んでください。';
+  $('#login-lead').innerHTML = '書くより、話そう。<br>予定をどこに置くか選んでください。';
   $('#login-more').hidden = false;
 }
 

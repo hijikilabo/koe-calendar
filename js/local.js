@@ -14,7 +14,7 @@ const localId = () => `k${Date.now().toString(36)}${Math.random().toString(36).s
 
 // 読めない形のものは使わない。余計な項目は取り込まない
 function localClean(x) {
-  if (!x || x.app !== 'koe' || !Array.isArray(x.events) || !Array.isArray(x.tasks)) throw new Error('Koeのデータではありません');
+  if (!x || x.app !== 'koe' || !Array.isArray(x.events) || !Array.isArray(x.tasks)) throw new Error('「こえ。」のデータではありません');
   const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
   const str = (s) => (typeof s === 'string' ? s : '');
   const lists = (Array.isArray(x.lists) ? x.lists : []).filter((l) => l && l.id && l.title).map((l) => ({ id: String(l.id), title: String(l.title) }));
@@ -347,7 +347,7 @@ function importLocal(file) {
   r.onerror = () => toast('ファイルを読めませんでした');
   r.onload = () => {
     let x;
-    try { x = localClean(JSON.parse(r.result)); } catch (err) { console.warn(err); toast('Koeの書き出しファイルではないようです'); return; }
+    try { x = localClean(JSON.parse(r.result)); } catch (err) { console.warn(err); toast('「こえ。」の書き出しファイルではないようです'); return; }
     openSheet(`
       <h2>読み込みますか？</h2>
       <p class="note" style="margin-top:0"><b>${esc(file.name)}</b><br>予定 ${x.events.length}件・タスク ${x.tasks.length}件・メモ ${Object.keys(x.memos).length}件</p>
