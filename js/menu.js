@@ -1,5 +1,12 @@
 // Koe：見た目、辞書と設定の同期、メニュー
 'use strict';
+// iOS版には案内ページが同梱されないため、公開中のページを開く。
+const INFO_BASE = NATIVE ? 'https://hijikilabo.github.io/koe-calendar/' : './';
+if (NATIVE) {
+  document.querySelectorAll('.login-links a[href="./about.html"], .login-links a[href="./privacy.html"]').forEach((a) => {
+    a.href = new URL(a.getAttribute('href'), INFO_BASE).href;
+  });
+}
 // ---------- テーマ（見た目） ----------
 const THEMES = [
   { id: 'note-grid', group: 'ノート', name: '方眼' },
@@ -251,7 +258,7 @@ function openMenu() {
       ${state.offGoogle ? '' : state.demo
         ? (cfgClientId() ? '<button class="act" id="m-login">Googleでログインする</button>' : '<p class="note">Googleとつなぐには config.js にクライアントIDを設定します（SETUP.md 参照）。</p>')
         : '<button class="act" id="m-logout">ログアウト</button>'}`)}
-    <p class="note">こえ。 ・ 版 ${APP_VERSION}<br>辞書と設定は、Google ToDoの「Koe設定」リストでiPhoneとパソコンに共有します。<br><a class="link" href="https://hijikiogan-sudo.github.io/koe-calendar/about.html" target="_blank" rel="noopener">「こえ。」について</a> ・ <a class="link" href="https://hijikiogan-sudo.github.io/koe-calendar/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>`);
+    <p class="note">こえ。 ・ 版 ${APP_VERSION}<br>辞書と設定は、Google ToDoの「Koe設定」リストでiPhoneとパソコンに共有します。<br><a class="link" href="${INFO_BASE}about.html" target="_blank" rel="noopener">「こえ。」について</a> ・ <a class="link" href="${INFO_BASE}privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>`);
   const sh = $('#sheet');
   sh.querySelectorAll('.mgroup').forEach((d) => d.addEventListener('toggle', () => { if (d.open) menuOpen.add(d.dataset.g); else menuOpen.delete(d.dataset.g); }));
   sh.querySelectorAll('select.cfg').forEach((x) => x.onchange = () => {
